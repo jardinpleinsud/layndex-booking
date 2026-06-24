@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+  <title>Choisir une date d'intervention</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #F0F7FF; color: #0C2340; min-height: 100vh; }
+    .header { background: #0C2340; padding: 28px 20px 24px; text-align: center; }
+    .header img { max-height: 60px; max-width: 160px; object-fit: contain; margin-bottom: 8px; display: block; margin-left: auto; margin-right: auto; }
+    .header .company { color: #fff; font-size: 18px; font-weight: 800; margin-top: 8px; }
+    .header .subtitle { color: #94A3B8; font-size: 13px; margin-top: 4px; }
+    .card { background: #fff; border-radius: 20px; padding: 24px; margin: 20px 16px; box-shadow: 0 4px 20px rgba(12,35,64,0.10); }
+    .card-title { font-size: 16px; font-weight: 800; color: #0C2340; }
+    .card-sub { font-size: 13px; color: #64748B; margin-top: 4px; }
+    .section-label { font-size: 13px; font-weight: 700; color: #0EA5E9; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px; }
+    .date-btn {
+      display: block; width: 100%; background: #F8FAFF; border: 2px solid #E2EAF4;
+      border-radius: 14px; padding: 14px 18px; margin-bottom: 10px; cursor: pointer;
+      text-align: left; transition: all 0.15s; font-family: inherit;
+    }
+    .date-btn:hover { border-color: #0EA5E9; background: #EFF8FF; }
+    .date-btn.selected { border-color: #0EA5E9; background: #0EA5E9; }
+    .date-btn.selected .date-label, .date-btn.selected .date-end { color: #fff; }
+    .date-label { display: block; font-size: 15px; font-weight: 700; color: #0C2340; text-transform: capitalize; }
+    .date-end { display: block; font-size: 12px; color: #64748B; margin-top: 2px; text-transform: capitalize; }
+    .confirm-btn {
+      display: none; width: calc(100% - 32px); margin: 0 16px 16px;
+      background: linear-gradient(135deg,#0284C7,#0EA5E9);
+      color: #fff; border: none; border-radius: 16px; padding: 18px;
+      font-size: 16px; font-weight: 800; cursor: pointer; font-family: inherit;
+      box-shadow: 0 6px 20px rgba(14,165,233,0.4);
+    }
+    .confirm-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .success-box { text-align: center; padding: 32px 16px; }
+    .success-icon { font-size: 64px; margin-bottom: 16px; }
+    .success-title { font-size: 22px; font-weight: 800; color: #0C2340; margin-bottom: 8px; }
+    .success-text { font-size: 15px; color: #64748B; line-height: 1.6; }
+    .error-box { background: #FEF2F2; border: 1px solid #FECACA; border-radius: 14px; padding: 16px; margin: 0 16px 16px; color: #991B1B; font-size: 14px; display: none; }
+    .loading { text-align: center; padding: 60px 20px; color: #64748B; font-size: 15px; }
+    .footer-note { text-align: center; color: #94A3B8; font-size: 12px; padding-bottom: 32px; }
+  </style>
+</head>
+<body>
+
+<div id="loading" class="loading">Chargement…</div>
+
+<div id="app" style="display:none;">
+  <div class="header">
+    <img id="logo" src="" alt="" style="display:none;" />
+    <div id="logo-icon" style="font-size:32px;">🌿</div>
+    <div class="company" id="company-name"></div>
+    <div class="subtitle">Prise de rendez-vous en ligne</div>
+  </div>
+
+  <div id="booking">
+    <div class="card">
+      <div class="card-title" id="greeting"></div>
+      <div class="card-sub" id="address-line"></div>
+    </div>
+    <div class="card">
+      <div class="section-label">📅 Choisissez votre date</div>
+      <div id="dates-container"></div>
+    </div>
+    <div class="error-box" id="error-box"></div>
+    <button class="confirm-btn" id="confirm-btn" onclick="confirmDate()">✅ Confirmer cette date</button>
+    <p class="footer-note" id="footer-note"></p>
+  </div>
+
+  <div id="success" style="display:none;">
+    <div class="card success-box">
+      <div class="success-icon">✅</div>
+      <div class="success-title">Date enregistrée !</div>
+      <div class="success-text" id="success-text"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  var API = 'https://awlxtylhrrzolddvwmeu.supabase.co/functions/v1/choose-date';
+  var chantierId = new URLSearchParams(window.location.search).get('chantier_id');
+  var selectedIso = null;
+
+  async function init() {
+    if (!chantierId) {
+      document.getElementById('loading').textContent = 'Lien invalide.';
+      return;
+    }
+    try {
+      var res = await fetch(API + '?chantier_id=' + chantierId);
+      var data = await res.json();
+      if (!res.ok || data.error) throw new Error(data.error || 'Lien invalide');
+
+      document.title = 'Rendez-vous — ' + (data.company_name || 'Votre prestataire');
+      document.getElementById('company-name').textContent = data.company_name || '';
+      document.getElementById('footer-note').textContent = '🔒 Votre choix sera transmis à l\'équipe' + (data.company_phone ? ' · ' + data.company_phone : '');
+
+      if (data.logo_url) {
+        var img = document.getElementById('logo');
+        img.src = data.logo_url;
+        img.alt = data.company_name || '';
+        img.style.display = 'block';
+        document.getElementById('logo-icon').style.display = 'none';
+      }
+
+      document.getElementById('greeting').textContent = 'Bonjour ' + data.client_name + ' 👋';
+      document.getElementById('address-line').innerHTML = 'Intervention au : <strong>' + data.address + '</strong>';
+
+      var container = document.getElementById('dates-container');
+      data.dates.forEach(function(d) {
+        var btn = document.createElement('button');
+        btn.className = 'date-btn';
+        btn.setAttribute('data-iso', d.iso);
+        btn.onclick = function() { selectDate(d.iso, btn); };
+        btn.innerHTML = '<span class="date-label">' + d.label + '</span>' +
+          (d.end_label ? '<span class="date-end">→ ' + d.end_label + '</span>' : '');
+        container.appendChild(btn);
+      });
+
+      document.getElementById('loading').style.display = 'none';
+      document.getElementById('app').style.display = 'block';
+    } catch(e) {
+      document.getElementById('loading').textContent = e.message || 'Erreur de chargement.';
+    }
+  }
+
+  function selectDate(iso, btn) {
+    document.querySelectorAll('.date-btn').forEach(function(b) { b.classList.remove('selected'); });
+    btn.classList.add('selected');
+    selectedIso = iso;
+    document.getElementById('confirm-btn').style.display = 'block';
+  }
+
+  async function confirmDate() {
+    if (!selectedIso) return;
+    var btn = document.getElementById('confirm-btn');
+    btn.disabled = true;
+    btn.textContent = 'Envoi en cours…';
+    document.getElementById('error-box').style.display = 'none';
+    try {
+      var res = await fetch(API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chantier_id: chantierId, scheduled_date: selectedIso })
+      });
+      var data = await res.json();
+      if (!res.ok || data.error) throw new Error(data.error || 'Erreur');
+      var txt = 'Votre intervention est prévue le <strong>' + (data.date_label || selectedIso) + '</strong>.';
+      if (data.end_date_label) txt += '<br/>Fin prévue le <strong>' + data.end_date_label + '</strong>.';
+      txt += '<br/><br/>L\'équipe vous contactera pour confirmer l\'horaire exact.';
+      document.getElementById('success-text').innerHTML = txt;
+      document.getElementById('booking').style.display = 'none';
+      document.getElementById('success').style.display = 'block';
+    } catch(e) {
+      var errBox = document.getElementById('error-box');
+      errBox.textContent = e.message || 'Une erreur est survenue. Veuillez réessayer.';
+      errBox.style.display = 'block';
+      btn.disabled = false;
+      btn.textContent = '✅ Confirmer cette date';
+    }
+  }
+
+  init();
+</script>
+</body>
+</html>
