@@ -79,7 +79,7 @@
 
 <script>
   var API = 'https://awlxtylhrrzolddvwmeu.supabase.co/functions/v1/choose-date';
-  var chantierId = new URLSearchParams(window.location.search).get('chantier_id');
+  var chantierId = window.location.hash.slice(1) || new URLSearchParams(window.location.search).get('chantier_id');
   var selectedIso = null;
 
   async function init() {
