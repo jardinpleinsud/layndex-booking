@@ -16,6 +16,17 @@
     .stars { display: flex; gap: 8px; margin-bottom: 12px; }
     .star { font-size: 40px; color: #E2EAF4; cursor: pointer; transition: color 0.1s; user-select: none; }
     .star.active { color: #F5A623; }
+    .google-btn {
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      background: #fff; border: 2px solid #E2EAF4; border-radius: 14px;
+      padding: 16px 20px; text-decoration: none; color: #0C2340;
+      font-size: 15px; font-weight: 700; margin-bottom: 8px;
+      box-shadow: 0 2px 8px rgba(12,35,64,0.08); transition: border-color 0.15s;
+    }
+    .google-btn:hover { border-color: #4285F4; }
+    .google-btn.clicked { border-color: #34A853; background: #F0FDF4; color: #15803D; }
+    .google-logo { width: 24px; height: 24px; }
+    .google-hint { font-size: 12px; color: #64748B; text-align: center; margin-top: 4px; }
     textarea {
       width: 100%; border: 1.5px solid #E2EAF4; border-radius: 12px;
       padding: 12px; font-size: 14px; resize: vertical; color: #334155;
@@ -60,10 +71,21 @@
       <div id="address-line" style="font-size:13px;color:#64748B;margin-top:4px;"></div>
     </div>
 
-    <div class="card">
-      <div class="card-title">⭐ Note globale de l'intervention</div>
-      <div class="stars" id="company-stars"></div>
-      <textarea id="company-note" placeholder="Commentaire général (optionnel)"></textarea>
+    <div class="card" id="google-section" style="display:none;">
+      <div class="card-title">⭐ Votre avis compte beaucoup !</div>
+      <p style="font-size:13px;color:#64748B;margin:8px 0 16px;line-height:1.5;">
+        Partagez votre expérience directement sur Google — cela aide d'autres clients à nous trouver.
+      </p>
+      <a id="google-btn" class="google-btn" href="#" target="_blank" rel="noopener" onclick="markGoogleClicked()">
+        <svg class="google-logo" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+          <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+          <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
+          <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+        </svg>
+        Laisser un avis Google
+      </a>
+      <p class="google-hint" id="google-hint">Un clic suffit — merci d'avance !</p>
     </div>
 
     <div id="emp-section" style="display:none;">
@@ -90,7 +112,7 @@
 <script>
   var API = 'https://awlxtylhrrzolddvwmeu.supabase.co/functions/v1/review-form';
   var reviewId = window.location.hash.slice(1) || new URLSearchParams(window.location.search).get('review_id');
-  var companyRating = 0;
+  var googleClicked = false;
   var employeeRatings = {};
   var employeeData = [];
 
@@ -121,7 +143,13 @@
     });
   }
 
-  var getCompanyRating = null;
+  function markGoogleClicked() {
+    googleClicked = true;
+    var btn = document.getElementById('google-btn');
+    if (btn) { btn.className = 'google-btn clicked'; btn.textContent = '✅ Merci ! Votre avis Google a été ouvert.'; }
+    var hint = document.getElementById('google-hint');
+    if (hint) hint.textContent = 'Vous pouvez maintenant noter nos équipiers ci-dessous.';
+  }
 
   async function init() {
     if (!reviewId) {
@@ -154,8 +182,15 @@
       document.getElementById('greeting').textContent = 'Bonjour ' + data.client_name + ' 👋';
       document.getElementById('address-line').textContent = 'Intervention au : ' + data.address;
 
-      getCompanyRating = makeStars('company-stars', function(v) { companyRating = v; });
+      // Bouton Google Reviews (si URL configurée)
+      if (data.google_review_url) {
+        var googleSection = document.getElementById('google-section');
+        var googleBtn = document.getElementById('google-btn');
+        googleSection.style.display = 'block';
+        googleBtn.href = data.google_review_url;
+      }
 
+      // Notation par équipier
       employeeData = data.employee_reviews || [];
       if (employeeData.length > 0) {
         document.getElementById('emp-section').style.display = 'block';
@@ -172,6 +207,11 @@
         });
       }
 
+      // Cacher le bouton "Envoyer" si pas d'équipiers ET pas de Google
+      if (employeeData.length === 0 && !data.google_review_url) {
+        document.getElementById('submit-btn').style.display = 'none';
+      }
+
       document.getElementById('loading').style.display = 'none';
       document.getElementById('app').style.display = 'block';
     } catch(e) {
@@ -180,9 +220,10 @@
   }
 
   async function submitReview() {
-    if (companyRating === 0) {
+    var hasEmpRating = employeeData.some(function(emp) { return (employeeRatings[emp.id] || 0) > 0; });
+    if (!googleClicked && !hasEmpRating) {
       var err = document.getElementById('error-msg');
-      err.textContent = 'Merci de donner une note à l\'intervention.';
+      err.textContent = 'Merci de laisser un avis Google ou de noter les équipiers.';
       err.style.display = 'block';
       return;
     }
@@ -203,8 +244,7 @@
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          company_rating: companyRating,
-          company_note: document.getElementById('company-note').value || null,
+          google_clicked: googleClicked,
           employee_reviews: empReviews,
         })
       });
