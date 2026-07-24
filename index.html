@@ -3,165 +3,202 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1.0" />
-  <title>Choisir une date d'intervention</title>
+  <title>Choisir une date</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #F0F7FF; color: #0C2340; min-height: 100vh; }
+    .wrap { max-width: 480px; margin: 0 auto; }
     .header { background: #0C2340; padding: 28px 20px 24px; text-align: center; }
-    .header img { max-height: 60px; max-width: 160px; object-fit: contain; margin-bottom: 8px; display: block; margin-left: auto; margin-right: auto; }
+    .header img { max-height: 60px; max-width: 160px; object-fit: contain; margin-bottom: 8px; }
     .header .company { color: #fff; font-size: 18px; font-weight: 800; margin-top: 8px; }
     .header .subtitle { color: #94A3B8; font-size: 13px; margin-top: 4px; }
-    .card { background: #fff; border-radius: 20px; padding: 24px; margin: 20px 16px; box-shadow: 0 4px 20px rgba(12,35,64,0.10); }
+    .card { background: #fff; border-radius: 20px; padding: 20px; margin: 20px 16px; box-shadow: 0 4px 20px rgba(12,35,64,0.10); }
     .card-title { font-size: 16px; font-weight: 800; color: #0C2340; }
     .card-sub { font-size: 13px; color: #64748B; margin-top: 4px; }
-    .section-label { font-size: 13px; font-weight: 700; color: #0EA5E9; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px; }
-    .date-btn {
-      display: block; width: 100%; background: #F8FAFF; border: 2px solid #E2EAF4;
-      border-radius: 14px; padding: 14px 18px; margin-bottom: 10px; cursor: pointer;
-      text-align: left; transition: all 0.15s; font-family: inherit;
-    }
-    .date-btn:hover { border-color: #0EA5E9; background: #EFF8FF; }
-    .date-btn.selected { border-color: #0EA5E9; background: #0EA5E9; }
-    .date-btn.selected .date-label, .date-btn.selected .date-end { color: #fff; }
-    .date-label { display: block; font-size: 15px; font-weight: 700; color: #0C2340; text-transform: capitalize; }
-    .date-end { display: block; font-size: 12px; color: #64748B; margin-top: 2px; text-transform: capitalize; }
-    .confirm-btn {
-      display: none; width: calc(100% - 32px); margin: 0 16px 16px;
-      background: linear-gradient(135deg,#0284C7,#0EA5E9);
-      color: #fff; border: none; border-radius: 16px; padding: 18px;
-      font-size: 16px; font-weight: 800; cursor: pointer; font-family: inherit;
-      box-shadow: 0 6px 20px rgba(14,165,233,0.4);
-    }
+    .section-label { font-size: 13px; font-weight: 700; color: #0EA5E9; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 14px; }
+    .cal-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .cal-nav button { background: #F1F5F9; border: none; width: 40px; height: 40px; border-radius: 12px; font-size: 20px; font-weight: 800; color: #0C2340; cursor: pointer; }
+    .cal-nav button:disabled { opacity: 0.3; cursor: not-allowed; }
+    .cal-month { font-size: 16px; font-weight: 800; color: #0C2340; text-transform: capitalize; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+    .cal-dow { font-size: 11px; font-weight: 700; color: #94A3B8; text-align: center; padding-bottom: 4px; text-transform: uppercase; }
+    .cal-day { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 12px; font-size: 15px; font-weight: 700; }
+    .cal-day.empty { visibility: hidden; }
+    .cal-day.dispo { background: #ECFDF5; color: #047857; border: 1.5px solid #6EE7B7; cursor: pointer; }
+    .cal-day.dispo:hover { background: #6EE7B7; color: #064E3B; }
+    .cal-day.indispo { background: #F1F5F9; color: #CBD5E1; }
+    .cal-day.selected { background: #0EA5E9; color: #fff; border-color: #0EA5E9; }
+    .legend { display: flex; gap: 16px; justify-content: center; margin-top: 14px; font-size: 12px; color: #64748B; }
+    .legend span { display: inline-flex; align-items: center; gap: 5px; }
+    .dot { width: 12px; height: 12px; border-radius: 4px; }
+    .confirm-btn { display: none; width: calc(100% - 32px); margin: 0 16px 16px; background: #0EA5E9; color: #fff; border: none; border-radius: 16px; padding: 18px; font-size: 16px; font-weight: 800; cursor: pointer; font-family: inherit; box-shadow: 0 6px 20px rgba(14,165,233,0.4); }
     .confirm-btn:disabled { opacity: 0.6; cursor: not-allowed; }
     .success-box { text-align: center; padding: 32px 16px; }
-    .success-icon { font-size: 64px; margin-bottom: 16px; }
-    .success-title { font-size: 22px; font-weight: 800; color: #0C2340; margin-bottom: 8px; }
-    .success-text { font-size: 15px; color: #64748B; line-height: 1.6; }
+    .success-box .icon { font-size: 64px; margin-bottom: 16px; }
+    .success-box h2 { font-size: 22px; font-weight: 800; color: #0C2340; margin-bottom: 8px; }
+    .success-box p { font-size: 15px; color: #64748B; line-height: 1.6; }
     .error-box { background: #FEF2F2; border: 1px solid #FECACA; border-radius: 14px; padding: 16px; margin: 0 16px 16px; color: #991B1B; font-size: 14px; display: none; }
-    .loading { text-align: center; padding: 60px 20px; color: #64748B; font-size: 15px; }
-    .footer-note { text-align: center; color: #94A3B8; font-size: 12px; padding-bottom: 32px; }
+    .loading { text-align: center; color: #64748B; padding: 60px 20px; font-size: 15px; }
   </style>
 </head>
 <body>
-
-<div id="loading" class="loading">Chargement…</div>
-
-<div id="app" style="display:none;">
+<div class="wrap">
   <div class="header">
-    <img id="logo" src="" alt="" style="display:none;" />
-    <div id="logo-icon" style="font-size:32px;">🌿</div>
-    <div class="company" id="company-name"></div>
+    <div id="logo"></div>
+    <div class="company" id="company"></div>
     <div class="subtitle">Prise de rendez-vous en ligne</div>
   </div>
 
-  <div id="booking">
+  <div id="loading" class="loading">Chargement…</div>
+
+  <div id="booking" style="display:none;">
     <div class="card">
       <div class="card-title" id="greeting"></div>
-      <div class="card-sub" id="address-line"></div>
+      <div class="card-sub" id="addr"></div>
     </div>
     <div class="card">
-      <div class="section-label">📅 Choisissez votre date</div>
-      <div id="dates-container"></div>
+      <div class="section-label">📅 Choisissez votre date d'intervention</div>
+      <div class="cal-nav">
+        <button id="prev" type="button">‹</button>
+        <div class="cal-month" id="cal-month"></div>
+        <button id="next" type="button">›</button>
+      </div>
+      <div class="cal-grid" id="cal-grid"></div>
+      <div class="legend">
+        <span><span class="dot" style="background:#6EE7B7"></span> Disponible</span>
+        <span><span class="dot" style="background:#E2E8F0"></span> Indisponible</span>
+      </div>
     </div>
     <div class="error-box" id="error-box"></div>
-    <button class="confirm-btn" id="confirm-btn" onclick="confirmDate()">✅ Confirmer cette date</button>
-    <p class="footer-note" id="footer-note"></p>
+    <button class="confirm-btn" id="confirm-btn" type="button">✅ Confirmer cette date</button>
+    <p style="text-align:center;color:#94A3B8;font-size:12px;padding-bottom:32px;" id="footer"></p>
   </div>
 
   <div id="success" style="display:none;">
     <div class="card success-box">
-      <div class="success-icon">✅</div>
-      <div class="success-title">Date enregistrée !</div>
-      <div class="success-text" id="success-text"></div>
+      <div class="icon">✅</div>
+      <h2>Date enregistrée !</h2>
+      <p id="success-text"></p>
     </div>
   </div>
+
+  <div id="fatal" class="error-box" style="margin-top:40px;"></div>
 </div>
 
 <script>
   var API = 'https://awlxtylhrrzolddvwmeu.supabase.co/functions/v1/choose-date';
-  var chantierId = window.location.hash.slice(1) || new URLSearchParams(window.location.search).get('chantier_id');
-  var selectedIso = null;
+  var chantierId = (location.hash || '').replace(/^#/, '').trim();
+  var MONTHS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+  var DOW = ['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'];
+  var available, selectedIso = null, minY, minM, maxY, maxM, viewY, viewM;
 
-  async function init() {
-    if (!chantierId) {
-      document.getElementById('loading').textContent = 'Lien invalide.';
-      return;
+  function pad(n){ return n < 10 ? '0' + n : '' + n; }
+  function iso(y,m,d){ return y + '-' + pad(m+1) + '-' + pad(d); }
+  function esc(s){ var d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; }
+
+  function showFatal(msg){
+    document.getElementById('loading').style.display = 'none';
+    var f = document.getElementById('fatal');
+    f.textContent = msg; f.style.display = 'block';
+  }
+
+  if (!chantierId) {
+    showFatal('Lien invalide.');
+  } else {
+    fetch(API + '?chantier_id=' + encodeURIComponent(chantierId), { headers: { 'Accept': 'application/json' } })
+      .then(function(r){ return r.json(); })
+      .then(function(data){
+        if (!data || data.error) { showFatal(data && data.error ? data.error : 'Ce lien n\'est plus valide.'); return; }
+        init(data);
+      })
+      .catch(function(){ showFatal('Impossible de charger la page. Vérifiez votre connexion.'); });
+  }
+
+  function init(data){
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('booking').style.display = 'block';
+    if (data.logo_url) {
+      document.getElementById('logo').innerHTML = '<img src="' + esc(data.logo_url) + '" alt="">';
+    } else {
+      document.getElementById('logo').innerHTML = '<div style="font-size:24px;">🌿</div>';
     }
-    try {
-      var res = await fetch(API + '?chantier_id=' + chantierId);
-      var data = await res.json();
-      if (!res.ok || data.error) throw new Error(data.error || 'Lien invalide');
+    document.getElementById('company').textContent = data.company_name || '';
+    document.getElementById('greeting').textContent = 'Bonjour ' + (data.client_name || '') + ' 👋';
+    document.getElementById('addr').innerHTML = 'Intervention au : <strong>' + esc(data.address) + '</strong>';
+    document.getElementById('footer').textContent = '🔒 Votre choix sera communiqué à l\'équipe ' + (data.company_name || '') + (data.company_phone ? ' · ' + data.company_phone : '');
 
-      document.title = 'Rendez-vous — ' + (data.company_name || 'Votre prestataire');
-      document.getElementById('company-name').textContent = data.company_name || '';
-      document.getElementById('footer-note').textContent = '🔒 Votre choix sera transmis à l\'équipe' + (data.company_phone ? ' · ' + data.company_phone : '');
+    available = new Set(data.available_dates || []);
+    var today = data.today_iso, horizon = data.horizon_iso;
+    minY = parseInt(today.slice(0,4)); minM = parseInt(today.slice(5,7)) - 1;
+    maxY = parseInt(horizon.slice(0,4)); maxM = parseInt(horizon.slice(5,7)) - 1;
+    viewY = minY; viewM = minM;
 
-      if (data.logo_url) {
-        var img = document.getElementById('logo');
-        img.src = data.logo_url;
-        img.alt = data.company_name || '';
-        img.style.display = 'block';
-        document.getElementById('logo-icon').style.display = 'none';
+    document.getElementById('prev').onclick = function(){ changeMonth(-1); };
+    document.getElementById('next').onclick = function(){ changeMonth(1); };
+    document.getElementById('confirm-btn').onclick = confirmDate;
+    render();
+  }
+
+  function render(){
+    document.getElementById('cal-month').textContent = MONTHS[viewM] + ' ' + viewY;
+    document.getElementById('prev').disabled = (viewY === minY && viewM === minM);
+    document.getElementById('next').disabled = (viewY === maxY && viewM === maxM);
+    var grid = document.getElementById('cal-grid');
+    grid.innerHTML = '';
+    DOW.forEach(function(d){ var e = document.createElement('div'); e.className='cal-dow'; e.textContent=d; grid.appendChild(e); });
+    var first = new Date(viewY, viewM, 1);
+    var startDow = (first.getDay() + 6) % 7;
+    for (var i=0;i<startDow;i++){ var x=document.createElement('div'); x.className='cal-day empty'; grid.appendChild(x); }
+    var daysInMonth = new Date(viewY, viewM+1, 0).getDate();
+    for (var d=1; d<=daysInMonth; d++){
+      var cell = document.createElement('div');
+      var isoStr = iso(viewY, viewM, d);
+      cell.textContent = d;
+      if (available.has(isoStr)) {
+        cell.className = 'cal-day dispo' + (isoStr === selectedIso ? ' selected' : '');
+        (function(s){ cell.onclick = function(){ select(s); }; })(isoStr);
+      } else {
+        cell.className = 'cal-day indispo';
       }
-
-      document.getElementById('greeting').textContent = 'Bonjour ' + data.client_name + ' 👋';
-      document.getElementById('address-line').innerHTML = 'Intervention au : <strong>' + data.address + '</strong>';
-
-      var container = document.getElementById('dates-container');
-      data.dates.forEach(function(d) {
-        var btn = document.createElement('button');
-        btn.className = 'date-btn';
-        btn.setAttribute('data-iso', d.iso);
-        btn.onclick = function() { selectDate(d.iso, btn); };
-        btn.innerHTML = '<span class="date-label">' + d.label + '</span>' +
-          (d.end_label ? '<span class="date-end">→ ' + d.end_label + '</span>' : '');
-        container.appendChild(btn);
-      });
-
-      document.getElementById('loading').style.display = 'none';
-      document.getElementById('app').style.display = 'block';
-    } catch(e) {
-      document.getElementById('loading').textContent = e.message || 'Erreur de chargement.';
+      grid.appendChild(cell);
     }
   }
 
-  function selectDate(iso, btn) {
-    document.querySelectorAll('.date-btn').forEach(function(b) { b.classList.remove('selected'); });
-    btn.classList.add('selected');
-    selectedIso = iso;
+  function changeMonth(delta){
+    var m = viewM + delta, y = viewY;
+    if (m < 0){ m = 11; y--; } if (m > 11){ m = 0; y++; }
+    viewY = y; viewM = m; render();
+  }
+
+  function select(s){
+    selectedIso = s; render();
     document.getElementById('confirm-btn').style.display = 'block';
   }
 
-  async function confirmDate() {
+  function confirmDate(){
     if (!selectedIso) return;
     var btn = document.getElementById('confirm-btn');
-    btn.disabled = true;
-    btn.textContent = 'Envoi en cours…';
+    btn.disabled = true; btn.textContent = 'Envoi en cours…';
     document.getElementById('error-box').style.display = 'none';
-    try {
-      var res = await fetch(API, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ chantier_id: chantierId, scheduled_date: selectedIso })
-      });
-      var data = await res.json();
-      if (!res.ok || data.error) throw new Error(data.error || 'Erreur');
+    fetch(API, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chantier_id: chantierId, scheduled_date: selectedIso })
+    }).then(function(r){ return r.json(); }).then(function(data){
+      if (!data || data.error) throw new Error((data && data.error) || 'Erreur');
       var txt = 'Votre intervention est prévue le <strong>' + (data.date_label || selectedIso) + '</strong>.';
       if (data.end_date_label) txt += '<br/>Fin prévue le <strong>' + data.end_date_label + '</strong>.';
       txt += '<br/><br/>L\'équipe vous contactera pour confirmer l\'horaire exact.';
       document.getElementById('success-text').innerHTML = txt;
       document.getElementById('booking').style.display = 'none';
       document.getElementById('success').style.display = 'block';
-    } catch(e) {
+      window.scrollTo(0,0);
+    }).catch(function(e){
       var errBox = document.getElementById('error-box');
       errBox.textContent = e.message || 'Une erreur est survenue. Veuillez réessayer.';
       errBox.style.display = 'block';
-      btn.disabled = false;
-      btn.textContent = '✅ Confirmer cette date';
-    }
+      btn.disabled = false; btn.textContent = '✅ Confirmer cette date';
+    });
   }
-
-  init();
 </script>
 </body>
 </html>

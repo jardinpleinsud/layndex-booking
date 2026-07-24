@@ -7,263 +7,184 @@
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #F0F7FF; color: #0C2340; min-height: 100vh; }
+    .wrap { max-width: 480px; margin: 0 auto; }
     .header { background: #0C2340; padding: 28px 20px 24px; text-align: center; }
-    .header img { max-height: 60px; max-width: 160px; object-fit: contain; margin-bottom: 8px; display: block; margin: 0 auto 8px; }
+    .header img { max-height: 56px; max-width: 150px; object-fit: contain; margin-bottom: 8px; }
     .header .company { color: #fff; font-size: 18px; font-weight: 800; margin-top: 8px; }
     .header .subtitle { color: #94A3B8; font-size: 13px; margin-top: 4px; }
-    .card { background: #fff; border-radius: 20px; padding: 24px; margin: 16px; box-shadow: 0 4px 20px rgba(12,35,64,0.10); }
-    .card-title { font-size: 16px; font-weight: 800; color: #0C2340; margin-bottom: 12px; }
-    .stars { display: flex; gap: 8px; margin-bottom: 12px; }
-    .star { font-size: 40px; color: #E2EAF4; cursor: pointer; transition: color 0.1s; user-select: none; }
-    .star.active { color: #F5A623; }
-    .google-btn {
-      display: flex; align-items: center; justify-content: center; gap: 10px;
-      background: #fff; border: 2px solid #E2EAF4; border-radius: 14px;
-      padding: 16px 20px; text-decoration: none; color: #0C2340;
-      font-size: 15px; font-weight: 700; margin-bottom: 8px;
-      box-shadow: 0 2px 8px rgba(12,35,64,0.08); transition: border-color 0.15s;
-    }
-    .google-btn:hover { border-color: #4285F4; }
-    .google-btn.clicked { border-color: #34A853; background: #F0FDF4; color: #15803D; }
-    .google-logo { width: 24px; height: 24px; }
-    .google-hint { font-size: 12px; color: #64748B; text-align: center; margin-top: 4px; }
-    textarea {
-      width: 100%; border: 1.5px solid #E2EAF4; border-radius: 12px;
-      padding: 12px; font-size: 14px; resize: vertical; color: #334155;
-      font-family: inherit; min-height: 80px;
-    }
-    textarea:focus { outline: none; border-color: #0EA5E9; }
-    .emp-block { border-top: 1px solid #F0F7FF; padding-top: 16px; margin-top: 16px; }
-    .emp-block:first-child { border-top: none; padding-top: 0; margin-top: 0; }
-    .emp-name { font-size: 14px; font-weight: 700; color: #0C2340; margin-bottom: 8px; }
-    .submit-btn {
-      display: block; width: calc(100% - 32px); margin: 8px 16px 32px;
-      background: linear-gradient(135deg,#0284C7,#0EA5E9);
-      color: #fff; border: none; border-radius: 16px; padding: 18px;
-      font-size: 16px; font-weight: 800; cursor: pointer; font-family: inherit;
-      box-shadow: 0 6px 20px rgba(14,165,233,0.4);
-    }
-    .submit-btn:disabled { opacity: 0.6; cursor: not-allowed; }
-    .loading { text-align: center; padding: 60px 20px; color: #64748B; }
+    .card { background: #fff; border-radius: 20px; padding: 20px; margin: 20px 16px; box-shadow: 0 4px 20px rgba(12,35,64,0.10); }
+    .card-title { font-size: 16px; font-weight: 800; color: #0C2340; }
+    .card-sub { font-size: 13px; color: #64748B; margin-top: 4px; }
+    .section-label { font-size: 13px; font-weight: 700; color: #0EA5E9; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+    .emp-card { background: #F8FAFC; border-radius: 14px; padding: 16px; margin-top: 12px; text-align: center; }
+    .emp-name { font-size: 15px; font-weight: 700; color: #0C2340; margin-bottom: 8px; }
+    .stars { font-size: 34px; line-height: 1; user-select: none; }
+    .star { color: #E2E8F0; cursor: pointer; padding: 0 3px; transition: color .1s; }
+    .star.on { color: #F59E0B; }
+    textarea { width: 100%; border: 1.5px solid #E2E8F0; border-radius: 12px; padding: 12px; font-size: 14px; font-family: inherit; resize: vertical; min-height: 70px; margin-top: 10px; }
+    .submit-btn { display: block; width: calc(100% - 32px); margin: 4px 16px 24px; background: #0EA5E9; color: #fff; border: none; border-radius: 16px; padding: 18px; font-size: 16px; font-weight: 800; cursor: pointer; font-family: inherit; box-shadow: 0 6px 20px rgba(14,165,233,0.4); }
+    .submit-btn:disabled { opacity: 0.5; cursor: not-allowed; }
     .success-box { text-align: center; padding: 32px 16px; }
-    .success-icon { font-size: 64px; margin-bottom: 16px; }
-    .success-title { font-size: 22px; font-weight: 800; color: #0C2340; margin-bottom: 8px; }
-    .success-text { font-size: 15px; color: #64748B; line-height: 1.6; }
-    .error-msg { color: #DC2626; font-size: 13px; text-align: center; margin: 8px 16px; }
-    .mention { text-align: center; color: #94A3B8; font-size: 11px; padding-bottom: 32px; }
+    .success-box .icon { font-size: 64px; margin-bottom: 16px; }
+    .success-box h2 { font-size: 22px; font-weight: 800; color: #0C2340; margin-bottom: 8px; }
+    .success-box p { font-size: 15px; color: #64748B; line-height: 1.6; }
+    .error-box { background: #FEF2F2; border: 1px solid #FECACA; border-radius: 14px; padding: 14px; margin: 0 16px 12px; color: #991B1B; font-size: 14px; display: none; }
+    .loading { text-align: center; color: #64748B; padding: 60px 20px; font-size: 15px; }
   </style>
 </head>
 <body>
-
-<div id="loading" class="loading">Chargement…</div>
-
-<div id="app" style="display:none;">
+<div class="wrap">
   <div class="header">
-    <img id="logo" src="" alt="" style="display:none;" />
-    <div id="logo-icon" style="font-size:32px;">🌿</div>
-    <div class="company" id="company-name"></div>
-    <div class="subtitle">Formulaire de satisfaction</div>
+    <div id="logo"></div>
+    <div class="company" id="company"></div>
+    <div class="subtitle">Votre avis nous intéresse</div>
   </div>
 
-  <div id="form-area">
+  <div id="loading" class="loading">Chargement…</div>
+
+  <div id="form" style="display:none;">
     <div class="card">
       <div class="card-title" id="greeting"></div>
-      <div id="address-line" style="font-size:13px;color:#64748B;margin-top:4px;"></div>
+      <div class="card-sub" id="intro"></div>
     </div>
-
-    <div class="card" id="google-section" style="display:none;">
-      <div class="card-title">⭐ Votre avis compte beaucoup !</div>
-      <p style="font-size:13px;color:#64748B;margin:8px 0 16px;line-height:1.5;">
-        Partagez votre expérience directement sur Google — cela aide d'autres clients à nous trouver.
-      </p>
-      <a id="google-btn" class="google-btn" href="#" target="_blank" rel="noopener" onclick="markGoogleClicked()">
-        <svg class="google-logo" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-          <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
-          <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
-          <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
-          <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
-        </svg>
-        Laisser un avis Google
-      </a>
-      <p class="google-hint" id="google-hint">Un clic suffit — merci d'avance !</p>
+    <div class="card">
+      <div class="section-label">⭐ Notez chaque intervenant</div>
+      <div id="emps"></div>
+      <textarea id="note" placeholder="Un commentaire pour l'équipe ? (facultatif)"></textarea>
     </div>
-
-    <div id="emp-section" style="display:none;">
-      <div class="card">
-        <div class="card-title">👥 Note par équipier</div>
-        <div id="emp-blocks"></div>
-      </div>
-    </div>
-
-    <div id="error-msg" class="error-msg" style="display:none;"></div>
-    <button class="submit-btn" id="submit-btn" onclick="submitReview()">Envoyer mon avis</button>
-    <p class="mention">Vos réponses sont confidentielles.</p>
+    <div class="error-box" id="error-box"></div>
+    <button class="submit-btn" id="submit-btn" type="button">Envoyer mon avis</button>
   </div>
 
   <div id="success" style="display:none;">
     <div class="card success-box">
-      <div class="success-icon">🙏</div>
-      <div class="success-title">Merci pour votre avis !</div>
-      <div class="success-text" id="success-text"></div>
+      <div class="icon">🙏</div>
+      <h2 id="success-title">Merci pour votre avis !</h2>
+      <p id="success-text"></p>
     </div>
   </div>
+
+  <div id="fatal" class="error-box" style="margin-top:40px;"></div>
 </div>
 
 <script>
   var API = 'https://awlxtylhrrzolddvwmeu.supabase.co/functions/v1/review-form';
-  var reviewId = window.location.hash.slice(1) || new URLSearchParams(window.location.search).get('review_id');
-  var googleClicked = false;
-  var employeeRatings = {};
-  var employeeData = [];
+  var reviewId = (location.hash || '').replace(/^#/, '').trim();
+  var params = new URLSearchParams(location.search);
+  var preEmp = params.get('e');
+  var preRating = params.get('r') ? parseInt(params.get('r')) : null;
+  var ratings = {};
 
-  function makeStars(containerId, onChange) {
-    var container = document.getElementById(containerId);
-    var rating = 0;
-    for (var i = 1; i <= 5; i++) {
-      (function(val) {
-        var s = document.createElement('span');
-        s.className = 'star';
-        s.textContent = '★';
-        s.onclick = function() {
-          rating = val;
-          onChange(val);
-          updateStars(container, val);
-        };
-        s.onmouseenter = function() { updateStars(container, val); };
-        container.appendChild(s);
-      })(i);
-    }
-    container.onmouseleave = function() { updateStars(container, rating); };
-    return function() { return rating; };
+  function esc(s){ var d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; }
+  function showFatal(msg){
+    document.getElementById('loading').style.display = 'none';
+    var f = document.getElementById('fatal'); f.textContent = msg; f.style.display = 'block';
+  }
+  function setHeader(name, logo){
+    if (logo) document.getElementById('logo').innerHTML = '<img src="' + esc(logo) + '" alt="">';
+    else document.getElementById('logo').innerHTML = '<div style="font-size:24px;">🌿</div>';
+    document.getElementById('company').textContent = name || '';
   }
 
-  function updateStars(container, val) {
-    container.querySelectorAll('.star').forEach(function(s, i) {
-      s.classList.toggle('active', i < val);
+  if (!reviewId) {
+    showFatal('Lien invalide.');
+  } else {
+    fetch(API + '?review_id=' + encodeURIComponent(reviewId), { headers: { 'Accept': 'application/json' } })
+      .then(function(r){ return r.json(); })
+      .then(function(data){
+        if (!data) { showFatal('Avis introuvable.'); return; }
+        if (data.error) { showFatal(data.error); return; }
+        if (data.already_submitted) {
+          setHeader(data.company_name, null);
+          showThankYou('Votre avis a déjà été enregistré.<br/>Toute l\'équipe vous remercie.');
+          return;
+        }
+        init(data);
+      })
+      .catch(function(){ showFatal('Impossible de charger la page. Vérifiez votre connexion.'); });
+  }
+
+  function showThankYou(text){
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('form').style.display = 'none';
+    document.getElementById('success-text').innerHTML = text;
+    document.getElementById('success').style.display = 'block';
+    window.scrollTo(0,0);
+  }
+
+  function init(data){
+    setHeader(data.company_name, data.logo_url);
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('form').style.display = 'block';
+    document.getElementById('greeting').textContent = 'Bonjour ' + (data.client_name || '') + ' 👋';
+    document.getElementById('intro').textContent = 'Merci d\'avoir fait appel à nous' + (data.address ? ' au ' + data.address : '') + '. Comment s\'est passée votre intervention ?';
+
+    var wrap = document.getElementById('emps');
+    var emps = data.employee_reviews || [];
+    if (emps.length === 0) {
+      wrap.innerHTML = '<p style="color:#64748B;font-size:14px;margin-top:8px;">Aucun intervenant à noter.</p>';
+    }
+    emps.forEach(function(emp){
+      var card = document.createElement('div'); card.className = 'emp-card';
+      card.setAttribute('data-emp', emp.id); card.setAttribute('data-name', emp.employee_name || '');
+      var nm = document.createElement('div'); nm.className = 'emp-name'; nm.textContent = '👷 ' + (emp.employee_name || '');
+      card.appendChild(nm);
+      var box = document.createElement('div'); box.className = 'stars';
+      for (var n=1; n<=5; n++){
+        (function(val){
+          var s = document.createElement('span'); s.className = 'star'; s.setAttribute('data-val', val); s.textContent = '★';
+          s.onclick = function(){ ratings[emp.id] = val; paint(box, val); };
+          box.appendChild(s);
+        })(n);
+      }
+      card.appendChild(box);
+      wrap.appendChild(card);
+      if (preEmp && emp.id === preEmp && preRating) { ratings[emp.id] = preRating; paint(box, preRating); }
     });
+
+    document.getElementById('submit-btn').onclick = submit;
   }
 
-  function markGoogleClicked() {
-    googleClicked = true;
-    var btn = document.getElementById('google-btn');
-    if (btn) { btn.className = 'google-btn clicked'; btn.textContent = '✅ Merci ! Votre avis Google a été ouvert.'; }
-    var hint = document.getElementById('google-hint');
-    if (hint) hint.textContent = 'Vous pouvez maintenant noter nos équipiers ci-dessous.';
+  function paint(box, val){
+    var stars = box.querySelectorAll('.star');
+    for (var i=0;i<stars.length;i++){
+      stars[i].classList.toggle('on', parseInt(stars[i].getAttribute('data-val')) <= val);
+    }
   }
 
-  async function init() {
-    if (!reviewId) {
-      document.getElementById('loading').textContent = 'Lien invalide.';
+  function submit(){
+    var cards = document.querySelectorAll('.emp-card');
+    var payload = [];
+    for (var i=0;i<cards.length;i++){
+      var id = cards[i].getAttribute('data-emp');
+      var name = cards[i].getAttribute('data-name');
+      if (ratings[id]) payload.push({ id: id, rating: ratings[id], employee_name: name });
+    }
+    var errBox = document.getElementById('error-box');
+    if (payload.length === 0) {
+      errBox.textContent = 'Merci de noter au moins un intervenant (cliquez sur les étoiles).';
+      errBox.style.display = 'block';
       return;
     }
-    try {
-      var res = await fetch(API + '?review_id=' + reviewId);
-      var data = await res.json();
-
-      if (data.already_submitted) {
-        document.getElementById('loading').style.display = 'none';
-        document.getElementById('app').style.display = 'block';
-        document.getElementById('company-name').textContent = data.company_name;
-        document.getElementById('form-area').style.display = 'none';
-        document.getElementById('success').style.display = 'block';
-        document.getElementById('success-text').innerHTML = 'Vous avez déjà soumis votre avis.<br/>Merci de votre confiance !';
-        return;
-      }
-      if (!res.ok || data.error) throw new Error(data.error || 'Erreur');
-
-      document.title = 'Avis — ' + data.company_name;
-      document.getElementById('company-name').textContent = data.company_name;
-      if (data.logo_url) {
-        var img = document.getElementById('logo');
-        img.src = data.logo_url; img.alt = data.company_name;
-        img.style.display = 'block';
-        document.getElementById('logo-icon').style.display = 'none';
-      }
-      document.getElementById('greeting').textContent = 'Bonjour ' + data.client_name + ' 👋';
-      document.getElementById('address-line').textContent = 'Intervention au : ' + data.address;
-
-      // Bouton Google Reviews (si URL configurée)
-      if (data.google_review_url) {
-        var googleSection = document.getElementById('google-section');
-        var googleBtn = document.getElementById('google-btn');
-        googleSection.style.display = 'block';
-        googleBtn.href = data.google_review_url;
-      }
-
-      // Notation par équipier
-      employeeData = data.employee_reviews || [];
-      if (employeeData.length > 0) {
-        document.getElementById('emp-section').style.display = 'block';
-        var empBlocks = document.getElementById('emp-blocks');
-        employeeData.forEach(function(emp) {
-          employeeRatings[emp.id] = 0;
-          var div = document.createElement('div');
-          div.className = 'emp-block';
-          div.innerHTML = '<div class="emp-name">👤 ' + emp.employee_name + '</div>' +
-            '<div class="stars" id="stars-' + emp.id + '"></div>' +
-            '<textarea id="note-' + emp.id + '" placeholder="Commentaire (optionnel)"></textarea>';
-          empBlocks.appendChild(div);
-          makeStars('stars-' + emp.id, function(v) { employeeRatings[emp.id] = v; });
-        });
-      }
-
-      // Cacher le bouton "Envoyer" si pas d'équipiers ET pas de Google
-      if (employeeData.length === 0 && !data.google_review_url) {
-        document.getElementById('submit-btn').style.display = 'none';
-      }
-
-      document.getElementById('loading').style.display = 'none';
-      document.getElementById('app').style.display = 'block';
-    } catch(e) {
-      document.getElementById('loading').textContent = e.message || 'Erreur de chargement.';
-    }
-  }
-
-  async function submitReview() {
-    var hasEmpRating = employeeData.some(function(emp) { return (employeeRatings[emp.id] || 0) > 0; });
-    if (!googleClicked && !hasEmpRating) {
-      var err = document.getElementById('error-msg');
-      err.textContent = 'Merci de laisser un avis Google ou de noter les équipiers.';
-      err.style.display = 'block';
-      return;
-    }
+    errBox.style.display = 'none';
     var btn = document.getElementById('submit-btn');
-    btn.disabled = true; btn.textContent = 'Envoi…';
-    document.getElementById('error-msg').style.display = 'none';
-
-    var empReviews = employeeData.map(function(emp) {
-      return {
-        id: emp.id,
-        rating: employeeRatings[emp.id] || null,
-        note: (document.getElementById('note-' + emp.id) || {}).value || null,
-      };
-    });
-
-    try {
-      var res = await fetch(API + '?review_id=' + reviewId, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          google_clicked: googleClicked,
-          employee_reviews: empReviews,
-        })
-      });
-      var data = await res.json();
-      if (!res.ok || data.error) throw new Error(data.error || 'Erreur');
-
-      document.getElementById('success-text').innerHTML =
-        'Votre retour est précieux pour <strong>' + (data.company_name || 'notre équipe') + '</strong>.<br/>Merci de votre confiance !';
-      document.getElementById('form-area').style.display = 'none';
-      document.getElementById('success').style.display = 'block';
-    } catch(e) {
-      var err = document.getElementById('error-msg');
-      err.textContent = e.message || 'Une erreur est survenue.';
-      err.style.display = 'block';
+    btn.disabled = true; btn.textContent = 'Envoi en cours…';
+    var note = document.getElementById('note').value || null;
+    fetch(API + '?review_id=' + encodeURIComponent(reviewId), {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ employee_reviews: payload, company_note: note })
+    }).then(function(r){ return r.json(); }).then(function(data){
+      if (data && (data.success || data.already_submitted)) {
+        showThankYou('Votre retour a bien été transmis à l\'équipe' + (document.getElementById('company').textContent ? ' ' + document.getElementById('company').textContent : '') + '.');
+      } else {
+        throw new Error((data && data.error) || 'Erreur');
+      }
+    }).catch(function(e){
+      errBox.textContent = e.message || 'Une erreur est survenue. Veuillez réessayer.';
+      errBox.style.display = 'block';
       btn.disabled = false; btn.textContent = 'Envoyer mon avis';
-    }
+    });
   }
-
-  init();
 </script>
 </body>
 </html>
