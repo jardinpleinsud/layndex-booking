@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1.0" />
+<meta name="robots" content="noindex" />
+<title>Inscription à l'avance immédiate</title>
+<style>
+  :root { --c: #0EA5E9; --navy: #0C2340; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #F0F7FF; color: #1F2937; min-height: 100vh; }
+  header { background: var(--navy); color: #fff; text-align: center; padding: 26px 20px 22px; }
+  header img { max-height: 64px; max-width: 170px; display: block; margin: 0 auto 10px; background: #fff; border-radius: 10px; padding: 4px; }
+  header h1 { font-size: 21px; font-weight: 800; }
+  header p { font-size: 13px; opacity: .85; margin-top: 4px; }
+  main { max-width: 620px; margin: 0 auto; padding: 18px 14px 60px; }
+  .card { background: #fff; border-radius: 16px; padding: 18px; margin-bottom: 14px; box-shadow: 0 1px 6px rgba(12,35,64,.07); }
+  .intro { font-size: 14px; line-height: 1.6; color: #334155; }
+  .intro strong { color: var(--navy); }
+  h2 { font-size: 12px; font-weight: 800; color: #64748B; text-transform: uppercase; letter-spacing: .6px; margin-bottom: 12px; }
+  label { display: block; font-size: 14px; font-weight: 600; color: #374151; margin: 14px 0 6px; }
+  label:first-of-type { margin-top: 0; }
+  .req { color: #EF4444; }
+  .hint { font-size: 12px; color: #94A3B8; margin-top: 4px; line-height: 1.4; }
+  input, select { width: 100%; padding: 12px 14px; border: 1.5px solid #E2E8F0; border-radius: 10px; font-size: 16px; background: #fff; color: #1F2937; outline: none; }
+  input:focus, select:focus { border-color: var(--c); }
+  .row { display: flex; gap: 10px; }
+  .row > div { flex: 1; min-width: 0; }
+  .seg { display: flex; gap: 8px; }
+  .seg button { flex: 1; padding: 12px; border: 2px solid #E2E8F0; background: #fff; border-radius: 10px; font-size: 15px; font-weight: 600; color: #475569; cursor: pointer; }
+  .seg button.on { border-color: var(--c); color: var(--c); background: color-mix(in srgb, var(--c) 10%, #fff); }
+  .ac { position: relative; }
+  .ac ul { position: absolute; z-index: 5; left: 0; right: 0; top: 100%; background: #fff; border: 1.5px solid #E2E8F0; border-radius: 10px; margin-top: 4px; list-style: none; max-height: 240px; overflow: auto; box-shadow: 0 8px 20px rgba(0,0,0,.08); }
+  .ac li { padding: 11px 14px; font-size: 15px; cursor: pointer; border-bottom: 1px solid #F1F5F9; }
+  .ac li:hover, .ac li.hl { background: #F0F7FF; }
+  .ac li small { color: #94A3B8; }
+  .ok-pick { font-size: 12px; color: #16A34A; margin-top: 4px; font-weight: 600; }
+  .btn { width: 100%; padding: 16px; background: var(--c); color: #fff; border: none; border-radius: 14px; font-size: 17px; font-weight: 700; cursor: pointer; }
+  .btn:disabled { opacity: .55; cursor: wait; }
+  .err { background: #FEF2F2; color: #B91C1C; border-radius: 12px; padding: 12px 16px; font-size: 14px; line-height: 1.6; margin-bottom: 14px; }
+  .done { text-align: center; padding: 34px 20px; }
+  .done .big { font-size: 54px; }
+  .done h2 { font-size: 20px; color: var(--navy); text-transform: none; letter-spacing: 0; margin: 12px 0 10px; }
+  .done p { font-size: 15px; line-height: 1.7; color: #334155; }
+  .lock { font-size: 12px; color: #64748B; text-align: center; margin-top: 12px; line-height: 1.5; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <img id="logo" class="hidden" alt="" />
+  <h1 id="co-name">Inscription</h1>
+  <p>Avance immédiate de crédit d'impôt · URSSAF</p>
+</header>
+
+<main>
+  <div id="loading" class="card intro">Chargement…</div>
+  <div id="fatal" class="err hidden"></div>
+
+  <div id="done" class="card done hidden">
+    <div class="big">✅</div>
+    <h2>Merci !</h2>
+    <p id="done-msg"></p>
+  </div>
+
+  <form id="f" class="hidden" novalidate>
+    <div class="card intro">
+      Bonjour <strong id="cli-name"></strong>,<br />
+      Remplissez ce formulaire pour ne payer que <strong>50&nbsp;%</strong> de vos prestations
+      grâce à l'avance immédiate. Écrivez votre identité <strong>exactement comme sur votre avis d'impôt</strong>.
+      Munissez-vous de votre <strong>RIB</strong>.
+    </div>
+
+    <div id="errors" class="err hidden"></div>
+
+    <div class="card">
+      <h2>Votre identité</h2>
+      <label>Civilité <span class="req">*</span></label>
+      <div class="seg" id="civ">
+        <button type="button" data-v="2">Madame</button>
+        <button type="button" data-v="1">Monsieur</button>
+      </div>
+      <label for="nom_naissance">Nom de naissance <span class="req">*</span></label>
+      <input id="nom_naissance" autocomplete="family-name" />
+      <label for="nom_usage">Nom d'usage (marital)</label>
+      <input id="nom_usage" />
+      <div class="hint">Seulement s'il est différent du nom de naissance.</div>
+      <label for="prenoms">Prénom(s) <span class="req">*</span></label>
+      <input id="prenoms" autocomplete="given-name" />
+      <label for="date_naissance">Date de naissance <span class="req">*</span></label>
+      <input id="date_naissance" type="date" max="" />
+    </div>
+
+    <div class="card">
+      <h2>Lieu de naissance</h2>
+      <label for="pays">Pays de naissance <span class="req">*</span></label>
+      <select id="pays"></select>
+      <div id="bloc-commune-naiss">
+        <label for="commune_naiss">Commune de naissance <span class="req">*</span></label>
+        <div class="ac"><input id="commune_naiss" placeholder="Tapez le nom de la commune…" autocomplete="off" /><ul class="hidden"></ul></div>
+        <div id="commune_naiss_ok" class="ok-pick hidden"></div>
+        <div class="hint">Choisissez dans la liste. Né(e) à Paris, Lyon ou Marseille : choisissez l'arrondissement.</div>
+      </div>
+      <div id="bloc-autre-pays" class="hidden">
+        <label for="pays_autre">Nom du pays <span class="req">*</span></label>
+        <input id="pays_autre" />
+        <div class="hint">Nous finaliserons votre inscription avec vous.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Vos coordonnées</h2>
+      <label for="telephone">Téléphone portable <span class="req">*</span></label>
+      <input id="telephone" type="tel" inputmode="tel" autocomplete="tel" placeholder="06 12 34 56 78" />
+      <label for="email">E-mail <span class="req">*</span></label>
+      <input id="email" type="email" autocomplete="email" />
+      <div class="hint">L'URSSAF vous enverra un e-mail à cette adresse pour activer votre compte.</div>
+      <label for="adresse">Adresse <span class="req">*</span></label>
+      <div class="ac"><input id="adresse" placeholder="Ex. 12 rue des Lilas, 83000 Toulon" autocomplete="off" /><ul class="hidden"></ul></div>
+      <div id="adresse_ok" class="ok-pick hidden"></div>
+      <div class="hint">Tapez votre adresse puis choisissez-la dans la liste.</div>
+      <label for="complement">Complément (bâtiment, appartement…)</label>
+      <input id="complement" maxlength="38" />
+    </div>
+
+    <div class="card">
+      <h2>Vos coordonnées bancaires</h2>
+      <label for="iban">IBAN <span class="req">*</span></label>
+      <input id="iban" autocomplete="off" placeholder="FR76 …" style="text-transform:uppercase" />
+      <label for="bic">BIC <span class="req">*</span></label>
+      <input id="bic" autocomplete="off" placeholder="8 ou 11 caractères" style="text-transform:uppercase" maxlength="11" />
+      <div class="hint">IBAN et BIC figurent sur votre RIB.</div>
+      <label for="titulaire">Titulaire du compte <span class="req">*</span></label>
+      <input id="titulaire" />
+    </div>
+
+    <button class="btn" id="go" type="submit">Envoyer mon inscription</button>
+    <div class="lock">🔒 Vos informations sont transmises de façon sécurisée et servent uniquement
+      à votre inscription à l'avance immédiate auprès de l'URSSAF.</div>
+  </form>
+</main>
+
+<script>
+(function () {
+  var API = 'https://awlxtylhrrzolddvwmeu.supabase.co/functions/v1/client-inscription';
+  var ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF3bHh0eWxocnJ6b2xkZHZ3bWV1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODExOTc4MTUsImV4cCI6MjA5Njc3MzgxNX0.ZR7aZGHR1KSZz1S_AyL9OGDOzolJ1H8pqt44SDPWbS0';
+  var token = new URLSearchParams(location.search).get('t');
+  var $ = function (id) { return document.getElementById(id); };
+  var state = { civilite: '', communeNaiss: null, adresse: null };
+
+  // Codes pays INSEE (99100 = France)
+  var PAYS = [
+    ['99100','France'],['99352','Algérie'],['99350','Maroc'],['99351','Tunisie'],['99139','Portugal'],
+    ['99134','Espagne'],['99127','Italie'],['99131','Belgique'],['99109','Allemagne'],['99132','Royaume-Uni'],
+    ['99140','Suisse'],['99137','Luxembourg'],['99135','Pays-Bas'],['99122','Pologne'],['99114','Roumanie'],
+    ['99208','Turquie'],['99341','Sénégal'],['99335','Mali'],['99326','Côte d\'Ivoire'],['99322','Cameroun'],
+    ['99333','Madagascar'],['99243','Viêt Nam'],['99404','États-Unis'],['99401','Canada'],['AUTRE','Autre pays']
+  ];
+  // Type de voie → code URSSAF
+  var TYPES = {
+    'rue':'R','avenue':'AV','boulevard':'BD','chemin':'CHE','allee':'ALL','impasse':'IMP','place':'PL',
+    'route':'RTE','lotissement':'LOT','quai':'QUAI','cours':'CRS','residence':'RES','square':'SQ',
+    'traverse':'TRA','montee':'MTE','passage':'PAS','hameau':'HAM','faubourg':'FG','sentier':'SEN'
+  };
+  var noAcc = function (s) { return s.normalize('NFD').replace(/[̀-ͯ]/g, ''); };
+
+  function fatal(msg) { $('loading').classList.add('hidden'); $('fatal').textContent = msg; $('fatal').classList.remove('hidden'); }
+  function api(method, body) {
+    var opts = { method: method, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + ANON, apikey: ANON } };
+    if (body) opts.body = JSON.stringify(body);
+    return fetch(method === 'GET' ? API + '?t=' + encodeURIComponent(token) : API, opts)
+      .then(function (r) { return r.json().then(function (j) { j._status = r.status; return j; }); });
+  }
+
+  if (!token) { fatal('Lien incomplet. Utilisez le bouton reçu par e-mail.'); return; }
+
+  api('GET').then(function (d) {
+    if (d._status !== 200) { fatal(d.message || 'Lien invalide.'); return; }
+    var co = d.company || {};
+    $('co-name').textContent = co.name || 'Inscription';
+    document.title = 'Inscription — ' + (co.name || '');
+    if (co.logoUrl) { $('logo').src = co.logoUrl; $('logo').classList.remove('hidden'); }
+    var root = document.documentElement.style;
+    if (co.color) root.setProperty('--navy', co.color);
+    if (co.accent) root.setProperty('--c', co.accent);
+    if (co.bg) document.body.style.background = co.bg;
+    $('loading').classList.add('hidden');
+    if (d.statut === 'transmis' || d.statut === 'active') {
+      showDone('Votre inscription a déjà été transmise à l\'URSSAF. Pensez à activer votre compte via l\'e-mail de l\'URSSAF.');
+      return;
+    }
+    var c = d.client || {};
+    $('cli-name').textContent = c.name || '';
+    $('email').value = c.email || '';
+    $('telephone').value = c.phone || '';
+    $('titulaire').value = c.name || '';
+    $('f').classList.remove('hidden');
+  }).catch(function () { fatal('Connexion impossible. Vérifiez votre réseau et rechargez la page.'); });
+
+  // Date max = aujourd'hui
+  $('date_naissance').max = new Date().toISOString().slice(0, 10);
+
+  // Civilité
+  [].forEach.call(document.querySelectorAll('#civ button'), function (b) {
+    b.onclick = function () {
+      state.civilite = b.dataset.v;
+      [].forEach.call(document.querySelectorAll('#civ button'), function (x) { x.classList.toggle('on', x === b); });
+    };
+  });
+
+  // Pays
+  PAYS.forEach(function (p) { var o = document.createElement('option'); o.value = p[0]; o.textContent = p[1]; $('pays').appendChild(o); });
+  $('pays').onchange = function () {
+    var fr = this.value === '99100';
+    $('bloc-commune-naiss').classList.toggle('hidden', !fr);
+    $('bloc-autre-pays').classList.toggle('hidden', this.value !== 'AUTRE');
+  };
+
+  // Autocomplétion générique
+  function autocomplete(input, search, render, pick) {
+    var ul = input.parentNode.querySelector('ul'); var timer; var items = [];
+    input.addEventListener('input', function () {
+      pick(null);
+      clearTimeout(timer);
+      var q = input.value.trim();
+      if (q.length < 2) { ul.classList.add('hidden'); return; }
+      timer = setTimeout(function () {
+        search(q).then(function (res) {
+          items = res; ul.innerHTML = '';
+          res.forEach(function (it, i) {
+            var li = document.createElement('li'); li.innerHTML = render(it);
+            li.onmousedown = function (e) { e.preventDefault(); choose(i); };
+            ul.appendChild(li);
+          });
+          ul.classList.toggle('hidden', !res.length);
+        }).catch(function () { ul.classList.add('hidden'); });
+      }, 250);
+    });
+    input.addEventListener('blur', function () { setTimeout(function () { ul.classList.add('hidden'); }, 150); });
+    function choose(i) { pick(items[i]); ul.classList.add('hidden'); }
+  }
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+
+  autocomplete($('commune_naiss'), function (q) {
+    return fetch('https://geo.api.gouv.fr/communes?nom=' + encodeURIComponent(q) +
+      '&type=commune-actuelle,arrondissement-municipal&fields=nom,code,codeDepartement&boost=population&limit=8')
+      .then(function (r) { return r.json(); });
+  }, function (c) { return esc(c.nom) + ' <small>(' + esc(c.codeDepartement || c.code.slice(0, 2)) + ')</small>'; },
+  function (c) {
+    state.communeNaiss = c;
+    if (c) { $('commune_naiss').value = c.nom; $('commune_naiss_ok').textContent = '✓ ' + c.nom + ' (' + c.code + ')'; }
+    $('commune_naiss_ok').classList.toggle('hidden', !c);
+  });
+
+  autocomplete($('adresse'), function (q) {
+    return fetch('https://data.geopf.fr/geocodage/search?index=address&limit=6&q=' + encodeURIComponent(q))
+      .then(function (r) { return r.json(); }).then(function (j) { return (j.features || []).map(function (f) { return f.properties; }); });
+  }, function (p) { return esc(p.label); },
+  function (p) {
+    state.adresse = p;
+    if (p) { $('adresse').value = p.label; $('adresse_ok').textContent = '✓ Adresse reconnue'; }
+    $('adresse_ok').classList.toggle('hidden', !p);
+  });
+
+  function decomposeAdresse(p) {
+    var out = { code_postal: p.postcode, code_commune: p.citycode, libelle_commune: noAcc(p.city || '').toUpperCase() };
+    if (p.type === 'housenumber' || p.type === 'street') {
+      var hn = String(p.housenumber || '');
+      var m = hn.match(/^(\d+)\s*([a-zA-Z]*)/);
+      if (m) {
+        out.numero_voie = m[1];
+        var suf = m[2].toLowerCase();
+        if (suf) out.lettre_voie = suf === 'bis' ? 'B' : suf === 'ter' ? 'T' : suf === 'quater' ? 'Q' : suf.charAt(0).toUpperCase();
+      }
+      var street = String(p.street || p.name || '');
+      out.voie_complete = street;
+      var first = noAcc(street.split(' ')[0] || '').toLowerCase();
+      if (TYPES[first]) {
+        out.code_type_voie = TYPES[first];
+        out.libelle_voie = street.split(' ').slice(1).join(' ').replace(/^(de la |de l'|du |des |de |d')/i, function (x) { return x; });
+      } else {
+        out.libelle_voie = street; // le serveur bascule en « complément »
+      }
+    } else {
+      out.lieu_dit = String(p.name || '');
+    }
+    return out;
+  }
+
+  function showDone(msg) { $('f').classList.add('hidden'); $('done-msg').textContent = msg; $('done').classList.remove('hidden'); window.scrollTo(0, 0); }
+
+  $('f').onsubmit = function (e) {
+    e.preventDefault();
+    var errs = [];
+    var pays = $('pays').value;
+    if (!state.civilite) errs.push('Choisissez Madame ou Monsieur.');
+    if (!$('nom_naissance').value.trim()) errs.push('Nom de naissance manquant.');
+    if (!$('prenoms').value.trim()) errs.push('Prénom manquant.');
+    if (!$('date_naissance').value) errs.push('Date de naissance manquante.');
+    if (pays === '99100' && !state.communeNaiss) errs.push('Choisissez votre commune de naissance dans la liste.');
+    if (pays === 'AUTRE' && !$('pays_autre').value.trim()) errs.push('Indiquez votre pays de naissance.');
+    if (!state.adresse) errs.push('Choisissez votre adresse dans la liste proposée.');
+    if (!/^(0|\+33)[67]\d{8}$/.test($('telephone').value.replace(/[\s.\-]/g, ''))) errs.push('Le téléphone doit être un portable (06 ou 07).');
+    if (!$('iban').value.trim()) errs.push('IBAN manquant.');
+    if (!$('bic').value.trim()) errs.push('BIC manquant.');
+    if (errs.length) return showErrors(errs);
+
+    var form = {
+      civilite: state.civilite,
+      nom_naissance: $('nom_naissance').value, nom_usage: $('nom_usage').value, prenoms: $('prenoms').value,
+      date_naissance: $('date_naissance').value,
+      pays_naissance_code: pays === 'AUTRE' ? '99999' : pays,
+      pays_naissance_libelle: pays === 'AUTRE' ? $('pays_autre').value : $('pays').selectedOptions[0].textContent,
+      commune_naissance_insee: state.communeNaiss ? state.communeNaiss.code : '',
+      commune_naissance_libelle: state.communeNaiss ? state.communeNaiss.nom : '',
+      telephone_portable: $('telephone').value, email: $('email').value,
+      complement: $('complement').value,
+      iban: $('iban').value, bic: $('bic').value, titulaire: $('titulaire').value
+    };
+    var a = decomposeAdresse(state.adresse);
+    for (var k in a) form[k] = a[k];
+
+    $('go').disabled = true; $('go').textContent = 'Envoi en cours…';
+    api('POST', { token: token, form: form }).then(function (r) {
+      $('go').disabled = false; $('go').textContent = 'Envoyer mon inscription';
+      if (r.errors) return showErrors(r.errors);
+      if (!r.ok) return showErrors([r.message || 'Erreur, réessayez.']);
+      if (r.a_corriger) return showErrors(['Vos informations sont enregistrées, mais l\'URSSAF signale : ' + r.a_corriger, 'Corrigez puis renvoyez le formulaire.']);
+      showDone(r.message);
+    }).catch(function () {
+      $('go').disabled = false; $('go').textContent = 'Envoyer mon inscription';
+      showErrors(['Connexion impossible, vérifiez votre réseau et réessayez.']);
+    });
+  };
+
+  function showErrors(list) {
+    $('errors').innerHTML = list.map(function (x) { return '• ' + esc(x); }).join('<br>');
+    $('errors').classList.remove('hidden');
+    $('errors').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+})();
+</script>
+</body>
+</html>
