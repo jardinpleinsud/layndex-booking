@@ -71,6 +71,10 @@
         <div><label for="email">E-mail</label><input id="email" name="email" type="email" autocomplete="email" /></div>
       </div>
       <div class="row">
+        <div><label for="cp">Code postal *</label><input id="cp" name="cp" inputmode="numeric" maxlength="5" autocomplete="postal-code" placeholder="84400" /></div>
+        <div><label for="ville">Ville *</label><input id="ville" name="ville" list="villes" autocomplete="address-level2" placeholder="Apt" /><datalist id="villes"></datalist></div>
+      </div>
+      <div class="row">
         <div><label for="agence">Votre secteur</label>
           <select id="agence" name="agence">
             <option value="Apt">Apt et alentours</option>
@@ -109,16 +113,35 @@
   var f = document.getElementById('f'), err = document.getElementById('err'), go = document.getElementById('go');
   var q = new URLSearchParams(location.search);
   var source = 'pub' + (q.get('utm_source') ? '-' + q.get('utm_source') : '');
+  var cp = document.getElementById('cp'), ville = document.getElementById('ville'), dl = document.getElementById('villes');
+  cp.addEventListener('input', async function () {
+    cp.value = cp.value.replace(/\D/g, '').slice(0, 5);
+    if (cp.value.length !== 5) return;
+    var dep = cp.value.slice(0, 2);
+    var ag = document.getElementById('agence');
+    ag.value = dep === '84' ? 'Apt' : (dep === '30' ? 'Remoulins' : 'Autre');
+    try {
+      var r = await fetch('https://geo.api.gouv.fr/communes?codePostal=' + cp.value + '&fields=nom');
+      var l = await r.json();
+      dl.innerHTML = l.map(function (c) { return '<option value="' + c.nom.replace(/"/g, '') + '">'; }).join('');
+      if (l.length === 1) ville.value = l[0].nom;
+      else if (l.length > 1 && !ville.value) ville.focus();
+    } catch (e) {}
+  });
   function ko(t) { err.textContent = t; err.classList.remove('hidden'); }
   f.addEventListener('submit', async function (e) {
     e.preventDefault(); err.classList.add('hidden');
     var d = {};
     new FormData(f).forEach(function (v, k) { d[k] = String(v).trim(); });
     if (!d.nom) return ko('Merci d\'indiquer votre nom.');
+    if (!/^\d{5}$/.test(d.cp)) return ko('Merci d\'indiquer votre code postal (5 chiffres).');
+    if (!d.ville) return ko('Merci d\'indiquer votre ville.');
     var tel = d.tel.replace(/[\s.\-]/g, '');
     if (!/^(0|\+33)[1-9]\d{8}$/.test(tel)) return ko('Merci d\'indiquer un numéro de téléphone valide.');
     if (d.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) return ko('L\'adresse e-mail semble incorrecte.');
     d.source = source.slice(0, 40);
+    d.message = '📍 ' + d.cp + ' ' + d.ville + (d.message ? '\n' + d.message : '');
+    delete d.cp; delete d.ville;
     go.disabled = true; go.textContent = 'Envoi…';
     try {
       var r = await fetch(URL_FN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) });
