@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1.0" />
+<meta name="robots" content="noindex" />
+<title>Layndex — Nouveaux clients</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root { --c: #0EA5E9; --navy: #0C2340; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #F0F7FF; color: #1F2937; min-height: 100vh; }
+  header { background: var(--navy); color: #fff; padding: 16px 20px; display: flex; align-items: center; gap: 12px; }
+  header img { height: 40px; background: #fff; border-radius: 8px; padding: 3px; }
+  header h1 { font-size: 18px; font-weight: 800; flex: 1; }
+  header small { display: block; font-size: 12px; opacity: .75; font-weight: 500; }
+  header button { background: rgba(255,255,255,.15); color: #fff; border: none; border-radius: 8px; padding: 8px 12px; cursor: pointer; font-size: 13px; }
+  main { max-width: 880px; margin: 0 auto; padding: 18px 14px 60px; }
+  .card { background: #fff; border-radius: 16px; padding: 18px; margin-bottom: 14px; box-shadow: 0 1px 6px rgba(12,35,64,.07); }
+  h2 { font-size: 16px; font-weight: 800; color: var(--navy); margin-bottom: 12px; }
+  label { display: block; font-size: 13px; font-weight: 600; color: #374151; margin: 12px 0 5px; }
+  input, textarea, select { width: 100%; padding: 11px 13px; background: #fff; border: 1.5px solid #E2E8F0; border-radius: 10px; font-size: 15px; font-family: inherit; outline: none; }
+  input:focus, textarea:focus { border-color: var(--c); }
+  textarea { min-height: 60px; resize: vertical; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+  @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
+  .btn { background: var(--c); color: #fff; border: none; border-radius: 12px; padding: 13px 18px; font-size: 15px; font-weight: 700; cursor: pointer; }
+  .btn.full { width: 100%; margin-top: 16px; }
+  .btn.sm { padding: 8px 12px; font-size: 13px; border-radius: 9px; }
+  .btn.ghost { background: #F1F5F9; color: var(--navy); }
+  .btn:disabled { opacity: .5; cursor: wait; }
+  .msg { border-radius: 10px; padding: 11px 14px; font-size: 14px; margin-top: 12px; line-height: 1.5; }
+  .msg.ok { background: #F0FDF4; color: #166534; }
+  .msg.ko { background: #FEF2F2; color: #B91C1C; }
+  .client { border: 1.5px solid #E2E8F0; border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; }
+  .client .top { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+  .client .name { font-weight: 700; flex: 1; }
+  .client .sub { font-size: 13px; color: #64748B; }
+  .badge { font-size: 12px; font-weight: 700; border-radius: 999px; padding: 4px 10px; white-space: nowrap; }
+  .b-envoye { background: #FEF3C7; color: #92400E; }
+  .b-rempli { background: #E0F2FE; color: #075985; }
+  .b-transmis { background: #DCFCE7; color: #166534; }
+  .b-active { background: #166534; color: #fff; }
+  .b-erreur { background: #FEE2E2; color: #B91C1C; }
+  .detail { margin-top: 12px; border-top: 1px solid #F1F5F9; padding-top: 12px; font-size: 14px; }
+  .detail dl { display: grid; grid-template-columns: 170px 1fr; gap: 5px 10px; }
+  .detail dt { color: #64748B; }
+  .detail .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .err-urssaf { background: #FEF2F2; color: #B91C1C; border-radius: 10px; padding: 10px 12px; margin-top: 10px; font-size: 13px; }
+  .hidden { display: none !important; }
+  .login { max-width: 400px; margin: 40px auto; }
+  .filter { display: flex; gap: 8px; margin-bottom: 12px; }
+  .filter input { flex: 1; }
+  .devis { border: 2px solid var(--c); border-radius: 14px; padding: 14px; margin-top: 16px; }
+  .devis h3 { font-size: 15px; color: var(--navy); margin-bottom: 4px; }
+  .ligne { display: grid; grid-template-columns: 1fr 70px 110px 34px; gap: 8px; align-items: end; padding: 10px 0; border-bottom: 1px solid #F1F5F9; }
+  .ligne label { margin: 0 0 4px; font-size: 12px; color: #64748B; }
+  .ligne .x { background: #FEE2E2; color: #B91C1C; border: none; border-radius: 8px; height: 42px; cursor: pointer; font-size: 16px; }
+  .ligne .full { grid-column: 1 / -1; }
+  @media (max-width: 600px) { .ligne { grid-template-columns: 1fr 64px 96px 34px; } }
+  .totaux { margin-top: 12px; font-size: 14px; }
+  .totaux div { display: flex; justify-content: space-between; padding: 3px 0; }
+  .totaux .big { font-size: 18px; font-weight: 800; color: var(--c); border-top: 1px solid #E2E8F0; margin-top: 4px; padding-top: 8px; }
+  .row-btns { display: flex; gap: 10px; margin-top: 16px; }
+  .row-btns .btn { flex: 1; }
+  .apercu { margin-top: 14px; border: 1.5px solid #E2E8F0; border-radius: 12px; overflow: hidden; }
+  .apercu .bar { background: #F8FAFC; padding: 8px 12px; font-size: 13px; color: #475569; display: flex; justify-content: space-between; gap: 10px; }
+  .apercu iframe { width: 100%; height: 640px; border: 0; background: #fff; }
+  .modal { position: fixed; inset: 0; background: rgba(15,23,42,.55); z-index: 50; overflow: auto; padding: 18px 10px 60px; }
+  .modal .card { max-width: 640px; margin: 0 auto; }
+  .modal-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .modal-head button { background: #F1F5F9; border: none; border-radius: 8px; width: 36px; height: 36px; font-size: 18px; cursor: pointer; }
+  .histo { margin-top: 10px; font-size: 13px; }
+  .histo div { padding: 6px 0; border-top: 1px dashed #E2E8F0; }
+</style>
+</head>
+<body>
+<header>
+  <img id="logo" class="hidden" alt="" />
+  <h1><span id="co-name">Layndex</span><small>Nouveaux clients · Avance immédiate</small></h1>
+  <button id="logout" class="hidden">Déconnexion</button>
+</header>
+
+<main>
+  <!-- Connexion -->
+  <div id="v-login" class="card login hidden">
+    <h2>Connexion administrateur</h2>
+    <form id="f-login">
+      <label for="l-email">E-mail</label>
+      <input id="l-email" type="email" autocomplete="username" />
+      <label for="l-pass">Mot de passe</label>
+      <input id="l-pass" type="password" autocomplete="current-password" />
+      <button class="btn full" type="submit">Se connecter</button>
+      <div id="l-msg" class="msg ko hidden"></div>
+    </form>
+  </div>
+
+  <div id="v-app" class="hidden">
+    <!-- Demandes de devis du site -->
+    <div class="card">
+      <h2>📩 Demandes de devis <span id="d-count" class="badge b-envoye hidden"></span></h2>
+      <label class="sub" style="display:flex;gap:8px;align-items:center;font-weight:500;margin:0 0 10px;"><input type="checkbox" id="d-all" style="width:auto"> Afficher aussi les demandes traitées</label>
+      <div id="demandes">Chargement…</div>
+    </div>
+
+    <!-- Nouveau client -->
+    <div class="card" id="card-new">
+      <h2>➕ Nouveau client</h2>
+      <form id="f-new">
+        <div class="grid">
+          <div><label for="n-name">Nom du client *</label><input id="n-name" required /></div>
+          <div><label for="n-email">E-mail du client *</label><input id="n-email" type="email" required /></div>
+          <div><label for="n-phone">Téléphone</label><input id="n-phone" type="tel" /></div>
+          <div><label for="n-address">Adresse d'intervention</label><input id="n-address" /></div>
+        </div>
+        <label for="n-notes">Notes internes</label>
+        <textarea id="n-notes"></textarea>
+
+        <div class="devis" id="devis-new">
+          <h3>🧾 Devis (créé dans Sinao)</h3>
+          <div class="sub sinao-etat">Chargement du catalogue Sinao…</div>
+          <div class="sinao-bloc">
+            <label>Titre du devis</label>
+            <input class="d-titre" value="Entretien de jardin" />
+            <div class="lignes"></div>
+            <button type="button" class="btn sm ghost add-ligne" style="margin-top:10px">➕ Ajouter une prestation</button>
+            <div class="totaux">
+              <div><span>Total TTC facturé</span><strong class="t-ttc">0,00 €</strong></div>
+              <div><span>Avance immédiate URSSAF (−50 %)</span><span class="t-avance">0,00 €</span></div>
+              <div class="big"><span>Reste à payer par le client</span><span class="t-reste">0,00 €</span></div>
+            </div>
+          </div>
+          <details style="margin-top:12px"><summary class="sub" style="cursor:pointer">…ou joindre un devis PDF déjà fait</summary>
+            <input id="n-devis" type="file" accept="application/pdf" style="margin-top:8px" />
+          </details>
+        </div>
+
+        <div class="row-btns">
+          <button class="btn ghost" id="n-preview" type="button">👁 Aperçu du mail</button>
+          <button class="btn" id="n-go" type="submit">Créer et envoyer</button>
+        </div>
+        <div id="apercu" class="apercu hidden"><div class="bar"><span id="apercu-sujet"></span><a href="#" id="apercu-close">Fermer</a></div><iframe id="apercu-frame" sandbox=""></iframe></div>
+        <div id="n-msg" class="msg hidden"></div>
+      </form>
+    </div>
+
+    <!-- Fichier clients -->
+    <div class="card">
+      <h2>📇 Fichier clients</h2>
+      <div class="filter"><input id="q" placeholder="Rechercher un client…" /><button class="btn sm ghost" id="refresh">↻</button></div>
+      <div id="list">Chargement…</div>
+    </div>
+  </div>
+</main>
+
+
+<div id="modal" class="modal hidden">
+  <div class="card">
+    <div class="modal-head"><h2 style="margin:0">🧾 Devis / 📅 prochaine date<br><small class="sub" id="m-client"></small></h2><button type="button" id="m-close">✕</button></div>
+    <div class="devis" id="devis-modal">
+      <h3>Nouveau devis (Sinao)</h3>
+      <div class="sub sinao-etat">Chargement du catalogue Sinao…</div>
+      <label class="sub" style="display:flex;gap:8px;align-items:center;font-weight:500;margin:8px 0 0;"><input type="checkbox" id="m-avec-devis" checked style="width:auto"> Joindre un nouveau devis</label>
+      <div class="sinao-bloc">
+        <label>Titre du devis</label>
+        <input class="d-titre" value="Travaux supplémentaires" />
+        <div class="lignes"></div>
+        <button type="button" class="btn sm ghost add-ligne" style="margin-top:10px">➕ Ajouter une prestation</button>
+        <div class="totaux">
+          <div><span>Total TTC facturé</span><strong class="t-ttc">0,00 €</strong></div>
+          <div><span>Avance immédiate URSSAF (−50 %)</span><span class="t-avance">0,00 €</span></div>
+          <div class="big"><span>Reste à payer par le client</span><span class="t-reste">0,00 €</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="devis">
+      <h3>📅 Prochaine intervention</h3>
+      <div class="sub">Ajoutée directement au planning Layndex AES et annoncée au client dans le mail.</div>
+      <div class="grid">
+        <div><label for="m-date">Date</label><input id="m-date" type="date" /></div>
+        <div><label for="m-heure">Heure d'arrivée</label><input id="m-heure" type="time" value="08:00" /></div>
+        <div><label for="m-duree">Durée (jours)</label><input id="m-duree" type="number" min="1" max="30" value="1" /></div>
+      </div>
+      <label for="m-message">Petit mot pour le client (optionnel)</label>
+      <textarea id="m-message" placeholder="Ex. : Comme convenu, nous reviendrons pour la taille des oliviers."></textarea>
+    </div>
+    <button class="btn full" id="m-go" type="button">Envoyer au client</button>
+    <div id="m-msg" class="msg hidden"></div>
+  </div>
+</div>
+<script>
+(function () {
+  var SUPABASE_URL = 'https://awlxtylhrrzolddvwmeu.supabase.co';
+  var ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF3bHh0eWxocnJ6b2xkZHZ3bWV1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODExOTc4MTUsImV4cCI6MjA5Njc3MzgxNX0.ZR7aZGHR1KSZz1S_AyL9OGDOzolJ1H8pqt44SDPWbS0';
+  var FN = SUPABASE_URL + '/functions/v1/client-inscription';
+  var sb = window.supabase.createClient(SUPABASE_URL, ANON);
+  var $ = function (id) { return document.getElementById(id); };
+  var rows = [];
+  var histos = {};
+  var open = {};
+  var STATUTS = { envoye: 'Mail envoyé', rempli: 'Formulaire rempli', transmis: 'Transmis URSSAF', active: 'Compte URSSAF actif', erreur: 'Erreur' };
+  var esc = function (s) { return s == null ? '' : String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+
+  function show(v) { $('v-login').classList.toggle('hidden', v !== 'login'); $('v-app').classList.toggle('hidden', v !== 'app'); $('logout').classList.toggle('hidden', v !== 'app'); }
+  function say(el, text, ok) { el.textContent = text; el.className = 'msg ' + (ok ? 'ok' : 'ko'); }
+
+  async function call(body) {
+    var s = (await sb.auth.getSession()).data.session;
+    var r = await fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: ANON, Authorization: 'Bearer ' + (s ? s.access_token : '') }, body: JSON.stringify(body) });
+    var j = await r.json().catch(function () { return { ok: false, message: 'Réponse invalide du serveur.' }; });
+    if (r.status >= 400 && j.ok === undefined) j.ok = false;
+    return j;
+  }
+
+  function readPdf(input) {
+    var f = input.files && input.files[0];
+    if (!f) return Promise.resolve(null);
+    return new Promise(function (res, rej) {
+      var fr = new FileReader();
+      fr.onload = function () { res({ filename: f.name, content: String(fr.result).split(',')[1] }); };
+      fr.onerror = rej; fr.readAsDataURL(f);
+    });
+  }
+
+  async function boot() {
+    var s = (await sb.auth.getSession()).data.session;
+    if (!s) return show('login');
+    var p = await sb.from('profiles').select('role, company_id, companies(name, logo_url, primary_color, accent_color, background_color)').eq('id', s.user.id).single();
+    if (p.error || !p.data || p.data.role !== 'admin') { await sb.auth.signOut(); say($('l-msg'), 'Compte non administrateur.', false); $('l-msg').classList.remove('hidden'); return show('login'); }
+    var co = p.data.companies || {};
+    $('co-name').textContent = co.name || 'Layndex';
+    document.title = (co.name || 'Layndex') + ' — Nouveaux clients';
+    if (co.logo_url) { $('logo').src = co.logo_url; $('logo').classList.remove('hidden'); }
+    var root = document.documentElement.style;
+    if (co.primary_color) root.setProperty('--navy', co.primary_color);
+    if (co.accent_color) root.setProperty('--c', co.accent_color);
+    if (co.background_color) document.body.style.background = co.background_color;
+    show('app');
+    load();
+    chargerProduits();
+  }
+
+  $('f-login').onsubmit = async function (e) {
+    e.preventDefault();
+    var r = await sb.auth.signInWithPassword({ email: $('l-email').value.trim(), password: $('l-pass').value });
+    $('l-pass').value = '';
+    if (r.error) { say($('l-msg'), 'E-mail ou mot de passe incorrect.', false); $('l-msg').classList.remove('hidden'); return; }
+    $('l-msg').classList.add('hidden');
+    boot();
+  };
+  $('logout').onclick = async function () { await sb.auth.signOut(); show('login'); };
+
+  async function load() {
+    var r = await sb.from('client_inscriptions').select('*').order('created_at', { ascending: false });
+    if (r.error) { $('list').textContent = 'Erreur : ' + r.error.message; return; }
+    rows = r.data;
+    var h = await sb.from('client_devis').select('*').order('created_at', { ascending: false });
+    histos = {};
+    (h.data || []).forEach(function (x) { (histos[x.inscription_id] = histos[x.inscription_id] || []).push(x); });
+    render();
+    loadDemandes();
+  }
+
+  var demandes = [];
+  async function loadDemandes() {
+    var r = await sb.from('demandes_devis').select('*').order('created_at', { ascending: false }).limit(200);
+    if (r.error) { $('demandes').textContent = 'Erreur : ' + r.error.message; return; }
+    demandes = r.data; renderDemandes();
+  }
+  $('d-all').onchange = function () { renderDemandes(); };
+
+  function renderDemandes() {
+    var nouvelles = demandes.filter(function (d) { return d.statut === 'nouvelle'; });
+    $('d-count').textContent = nouvelles.length + ' nouvelle' + (nouvelles.length > 1 ? 's' : '');
+    $('d-count').classList.toggle('hidden', !nouvelles.length);
+    var list = $('d-all').checked ? demandes : nouvelles;
+    if (!list.length) { $('demandes').innerHTML = '<div class="sub">Aucune nouvelle demande.</div>'; return; }
+    var LBL = { nouvelle: ['b-envoye', 'Nouvelle'], traitee: ['b-rempli', 'Traitée'], convertie: ['b-transmis', 'Devenue client'] };
+    $('demandes').innerHTML = list.map(function (d) {
+      var b = LBL[d.statut];
+      return '<div class="client"><div class="top" style="cursor:default"><div class="name">' + esc(d.nom) +
+        '<div class="sub">' + [new Date(d.created_at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }), d.agence, d.service].filter(Boolean).map(esc).join(' · ') + '</div></div>' +
+        '<span class="badge ' + b[0] + '">' + b[1] + '</span></div>' +
+        '<div class="detail"><dl>' +
+        (d.tel ? '<dt>Téléphone</dt><dd><a href="tel:' + esc(d.tel.replace(/\s/g, '')) + '">' + esc(d.tel) + '</a></dd>' : '') +
+        (d.email ? '<dt>E-mail</dt><dd><a href="mailto:' + esc(d.email) + '">' + esc(d.email) + '</a></dd>' : '') +
+        (d.message ? '<dt>Message</dt><dd style="white-space:pre-wrap">' + esc(d.message) + '</dd>' : '') +
+        '</dl><div class="actions">' +
+        (d.statut !== 'convertie' ? '<button class="btn sm" data-convert="' + d.id + '">➕ Transformer en nouveau client</button>' : '') +
+        (d.statut === 'nouvelle' ? '<button class="btn sm ghost" data-traite="' + d.id + '">✓ Marquer traitée</button>' : '') +
+        '</div></div></div>';
+    }).join('');
+  }
+
+  var demandeEnCours = null;
+  document.addEventListener('click', async function (e) {
+    var ds = e.target.dataset || {};
+    if (ds.convert) {
+      var d = demandes.find(function (x) { return x.id === ds.convert; });
+      demandeEnCours = d.id;
+      $('n-name').value = d.nom || ''; $('n-email').value = d.email || ''; $('n-phone').value = d.tel || '';
+      $('n-notes').value = [d.service, d.agence ? 'Agence ' + d.agence : '', d.message].filter(Boolean).join(' — ');
+      $('card-new').scrollIntoView({ behavior: 'smooth' });
+      $('n-email').focus();
+    }
+    if (ds.traite) {
+      await sb.from('demandes_devis').update({ statut: 'traitee' }).eq('id', ds.traite);
+      loadDemandes();
+    }
+  });
+  $('refresh').onclick = load;
+  $('q').oninput = render;
+
+  function render() {
+    var q = $('q').value.trim().toLowerCase();
+    var list = rows.filter(function (c) { return !q || (c.client_name + ' ' + c.client_email + ' ' + (c.client_phone || '')).toLowerCase().indexOf(q) >= 0; });
+    if (!list.length) { $('list').innerHTML = '<div class="sub">Aucun client pour l\'instant.</div>'; return; }
+    $('list').innerHTML = list.map(function (c) {
+      var d = open[c.id] ? detail(c) : '';
+      return '<div class="client" data-id="' + c.id + '"><div class="top"><div class="name">' + esc(c.client_name) +
+        '<div class="sub">' + esc(c.client_email) + (c.client_phone ? ' · ' + esc(c.client_phone) : '') + '</div></div>' +
+        '<span class="badge b-' + c.statut + '">' + STATUTS[c.statut] + '</span></div>' + d + '</div>';
+    }).join('');
+    [].forEach.call(document.querySelectorAll('.client .top'), function (t) {
+      t.onclick = function () { var id = t.parentNode.dataset.id; open[id] = !open[id]; render(); };
+    });
+    [].forEach.call(document.querySelectorAll('[data-act]'), function (b) { b.onclick = action; });
+  }
+
+  function fmtDate(d) { return d ? new Date(d).toLocaleDateString('fr-FR') : ''; }
+  function detail(c) {
+    var ibanMasque = c.iban ? c.iban.slice(0, 4) + ' •••• ' + c.iban.slice(-4) : '';
+    var adresse = [c.numero_voie, c.lettre_voie, c.code_type_voie, c.libelle_voie, c.complement, c.lieu_dit].filter(Boolean).join(' ') +
+      (c.code_postal ? ', ' + c.code_postal + ' ' + (c.libelle_commune || '') : '');
+    var lignes = [
+      ['Créé le', fmtDate(c.created_at)],
+      ['Adresse d\'intervention', c.address],
+      ['Devis joint', c.devis_nom],
+      ['Notes', c.notes],
+    ];
+    if (c.rempli_at) lignes = lignes.concat([
+      ['Formulaire rempli le', fmtDate(c.rempli_at)],
+      ['Identité', (c.civilite === '2' ? 'Mme ' : 'M. ') + (c.prenoms || '') + ' ' + (c.nom_naissance || '') + (c.nom_usage ? ' (usage : ' + c.nom_usage + ')' : '')],
+      ['Né(e) le', fmtDate(c.date_naissance) + ' à ' + (c.commune_naissance_libelle || c.pays_naissance_libelle || '')],
+      ['Portable / e-mail', (c.telephone_portable || '') + ' · ' + (c.email || '')],
+      ['Adresse postale', adresse],
+      ['Banque', ibanMasque + (c.bic ? ' · ' + c.bic : '') + (c.titulaire ? ' · ' + c.titulaire : '')],
+    ]);
+    if (c.urssaf_id_client) lignes.push(['ID client URSSAF', c.urssaf_id_client]);
+    if (c.transmis_at) lignes.push(['Transmis le', fmtDate(c.transmis_at)]);
+    var html = '<div class="detail"><dl>' + lignes.filter(function (l) { return l[1]; }).map(function (l) { return '<dt>' + esc(l[0]) + '</dt><dd>' + esc(l[1]) + '</dd>'; }).join('') + '</dl>';
+    if (c.urssaf_erreur && c.statut === 'erreur') html += '<div class="err-urssaf">⚠️ ' + esc(c.urssaf_erreur) + '</div>';
+    var hs = histos[c.id] || [];
+    if (hs.length) html += '<div class="histo"><strong>Devis et interventions</strong>' + hs.map(function (x) {
+      return '<div>' + fmtDate(x.created_at) + (x.numero ? ' · Devis ' + esc(x.numero) : '') +
+        (x.total_ttc != null ? ' · ' + euro(x.total_ttc * 100) + ' TTC' : '') +
+        (x.prochaine_date ? ' · 📅 ' + fmtDate(x.prochaine_date) : '') + '</div>';
+    }).join('') + '</div>';
+    html += '<div class="actions">' +
+      '<button class="btn sm" data-modal="' + c.id + '">🧾 Nouveau devis / 📅 prochaine date</button>' +
+      '<button class="btn sm ghost" data-act="resend_mail" data-id="' + c.id + '">✉️ Renvoyer le mail</button>' +
+      '<label class="btn sm ghost" style="margin:0">📎 Nouveau devis<input type="file" accept="application/pdf" class="hidden" data-devis="' + c.id + '"></label>' +
+      (c.rempli_at && c.statut !== 'transmis' && c.statut !== 'active' ? '<button class="btn sm" data-act="transmit" data-id="' + c.id + '">🏛️ Transmettre à l\'URSSAF</button>' : '') +
+      (c.urssaf_id_client ? '<button class="btn sm ghost" data-act="status" data-id="' + c.id + '">🔎 Vérifier le compte URSSAF</button>' : '') +
+      '<button class="btn sm ghost" data-copy="' + c.token + '">🔗 Copier le lien du formulaire</button>' +
+      '</div><div class="msg hidden" id="m-' + c.id + '"></div></div>';
+    return html;
+  }
+
+  async function action(e) {
+    e.stopPropagation();
+    var b = e.currentTarget; var id = b.dataset.id; var m = $('m-' + id);
+    b.disabled = true;
+    var r = await call({ action: b.dataset.act, id: id });
+    b.disabled = false;
+    await load(); open[id] = true; render();
+    m = $('m-' + id); say(m, r.message || (r.ok ? 'OK' : 'Erreur'), r.ok); m.classList.remove('hidden');
+  }
+
+  document.addEventListener('change', async function (e) {
+    var id = e.target.dataset && e.target.dataset.devis;
+    if (!id) return;
+    var devis = await readPdf(e.target);
+    if (!devis) return;
+    var r = await call({ action: 'resend_mail', id: id, devis: devis });
+    await load(); open[id] = true; render();
+    var m = $('m-' + id); say(m, r.ok ? 'Nouveau devis envoyé au client.' : r.message, r.ok); m.classList.remove('hidden');
+  });
+  document.addEventListener('click', function (e) {
+    var t = e.target.dataset && e.target.dataset.copy;
+    if (!t) return;
+    var url = 'https://jardinpleinsud.github.io/layndex-booking/inscription.html?t=' + t;
+    navigator.clipboard.writeText(url).then(function () { e.target.textContent = '✓ Lien copié'; });
+  });
+
+  // ── Devis sur place (catalogue Sinao) — réutilisable ─────────────────
+  var produits = null;
+  var sinaoOk = false;
+  var builders = [];
+  var euro = function (c) { return (Math.round(c) / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'; };
+
+  async function chargerProduits() {
+    var r = await call({ action: 'sinao_products' });
+    sinaoOk = !!r.ok;
+    produits = r.produits || [];
+    builders.forEach(function (b) { b.etat(r); });
+  }
+
+  function creerBuilder(root) {
+    var lignes = [];
+    var q = function (c) { return root.querySelector(c); };
+    function ttcDe(p) { return Math.round(p.prix_ht * (1 + p.tva / 10000)); }
+    function depuisProduit(p) { return { produit_id: p.id, designation: p.description ? p.nom + ' — ' + p.description : p.nom, unite: p.unite, tva: p.tva, ttc: ttcDe(p) }; }
+    function ajouter(p) {
+      lignes.push(Object.assign({ quantite: 1, produit_id: null, designation: '', unite: 'jour', tva: 0, ttc: 0 }, p ? depuisProduit(p) : {}));
+      render();
+    }
+    function defaut() {
+      var p = (produits || []).find(function (x) { return /impeccable/i.test(x.nom); }) || (produits || [])[0];
+      lignes = []; ajouter(p);
+    }
+    function etat(r) {
+      if (!r.ok) {
+        q('.sinao-etat').textContent = r.configure === false
+          ? '⚠️ Sinao pas encore relié : joignez un PDF ci-dessous, ou ajoutez la clé API Sinao.'
+          : '⚠️ ' + (r.message || 'Sinao indisponible');
+        q('.sinao-bloc').classList.add('hidden');
+        return;
+      }
+      q('.sinao-bloc').classList.remove('hidden');
+      q('.sinao-etat').textContent = produits.length + ' prestation(s) dans le catalogue Sinao.';
+      if (!lignes.length) defaut();
+    }
+    function render() {
+      var opts = '<option value="">— Prestation libre —</option>' + (produits || []).map(function (p) {
+        return '<option value="' + p.id + '">' + esc(p.nom) + ' · ' + euro(ttcDe(p)) + '</option>';
+      }).join('');
+      q('.lignes').innerHTML = lignes.map(function (l, i) {
+        return '<div class="ligne" data-i="' + i + '">' +
+          '<div class="full"><label>Prestation</label><select data-f="produit">' + opts + '</select></div>' +
+          '<div class="full"><label>Désignation (modifiable)</label><textarea data-f="designation" rows="2">' + esc(l.designation) + '</textarea></div>' +
+          '<div><label>Unité</label><input data-f="unite" value="' + esc(l.unite || '') + '"></div>' +
+          '<div><label>Qté</label><input data-f="quantite" type="number" min="0" step="0.5" inputmode="decimal" value="' + l.quantite + '"></div>' +
+          '<div><label>Prix unit. TTC</label><input data-f="ttc" type="number" min="0" step="0.01" inputmode="decimal" value="' + (l.ttc / 100) + '"></div>' +
+          '<button type="button" class="x" data-f="suppr" title="Supprimer">✕</button></div>';
+      }).join('');
+      [].forEach.call(q('.lignes').querySelectorAll('.ligne'), function (el) {
+        var i = +el.dataset.i; var l = lignes[i];
+        var sel = el.querySelector('[data-f=produit]'); sel.value = l.produit_id || '';
+        sel.onchange = function () {
+          var p = (produits || []).find(function (x) { return String(x.id) === sel.value; });
+          Object.assign(l, p ? depuisProduit(p) : { produit_id: null });
+          render();
+        };
+        el.querySelector('[data-f=designation]').oninput = function () { l.designation = this.value; };
+        el.querySelector('[data-f=unite]').oninput = function () { l.unite = this.value; };
+        el.querySelector('[data-f=quantite]').oninput = function () { l.quantite = parseFloat(this.value.replace(',', '.')) || 0; totaux(); };
+        el.querySelector('[data-f=ttc]').oninput = function () { l.ttc = Math.round((parseFloat(this.value.replace(',', '.')) || 0) * 100); totaux(); };
+        el.querySelector('[data-f=suppr]').onclick = function () { lignes.splice(i, 1); render(); };
+      });
+      totaux();
+    }
+    function totaux() {
+      var ttc = lignes.reduce(function (t, l) { return t + l.quantite * l.ttc; }, 0);
+      q('.t-ttc').textContent = euro(ttc);
+      q('.t-avance').textContent = '− ' + euro(ttc / 2);
+      q('.t-reste').textContent = euro(ttc / 2);
+    }
+    q('.add-ligne').onclick = function () { ajouter(null); };
+    var b = {
+      etat: etat,
+      actif: function () { return !q('.sinao-bloc').classList.contains('hidden'); },
+      titre: function () { return q('.d-titre').value; },
+      lignes: function () {
+        return lignes.filter(function (l) { return l.designation.trim() && l.quantite > 0; }).map(function (l) {
+          return { produit_id: l.produit_id, designation: l.designation.trim(), quantite: l.quantite, unite: l.unite, tva: l.tva,
+            prix_ht: Math.round(l.ttc / (1 + l.tva / 10000)) };
+        });
+      },
+      reset: defaut
+    };
+    builders.push(b);
+    if (produits) etat({ ok: sinaoOk, configure: sinaoOk ? true : false, produits: produits });
+    return b;
+  }
+  var bNew = creerBuilder($('devis-new'));
+
+  // ── Aperçu du mail de bienvenue (tel que le client le recevra) ─────
+  $('n-preview').onclick = async function () {
+    var avecDevis = Boolean(($('n-devis').files && $('n-devis').files[0]) || (bNew.actif() && bNew.lignes().length));
+    var r = await call({ action: 'preview_mail', client_name: $('n-name').value, avec_devis: avecDevis });
+    if (!r.ok) { say($('n-msg'), r.message || 'Aperçu impossible', false); $('n-msg').classList.remove('hidden'); return; }
+    $('apercu-sujet').textContent = '✉️ ' + r.subject + (r.envoi_configure ? '' : '  ⚠️ boîte d\'envoi non configurée');
+    $('apercu-frame').srcdoc = r.html;
+    $('apercu').classList.remove('hidden');
+    $('apercu').scrollIntoView({ behavior: 'smooth' });
+  };
+  $('apercu-close').onclick = function (e) { e.preventDefault(); $('apercu').classList.add('hidden'); };
+
+  // ── Client existant : nouveau devis + prochaine date ───────────────
+  var bModal = creerBuilder($('devis-modal'));
+  var modalId = null;
+  $('m-avec-devis').onchange = function () {
+    $('devis-modal').querySelector('.sinao-bloc').style.display = this.checked ? '' : 'none';
+  };
+  document.addEventListener('click', function (e) {
+    var id = e.target.dataset && e.target.dataset.modal;
+    if (!id) return;
+    var c = rows.find(function (x) { return x.id === id; });
+    modalId = id;
+    $('m-client').textContent = c.client_name + ' · ' + c.client_email;
+    $('m-date').value = ''; $('m-message').value = ''; $('m-msg').classList.add('hidden');
+    $('m-date').min = new Date().toISOString().slice(0, 10);
+    bModal.reset();
+    $('modal').classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+  });
+  function fermerModal() { $('modal').classList.add('hidden'); document.body.style.overflow = ''; }
+  $('m-close').onclick = fermerModal;
+  $('m-go').onclick = async function () {
+    var avecDevis = $('m-avec-devis').checked && bModal.actif();
+    var lignesM = avecDevis ? bModal.lignes() : [];
+    if (!lignesM.length && !$('m-date').value) { say($('m-msg'), 'Ajoutez un devis ou une date.', false); $('m-msg').classList.remove('hidden'); return; }
+    var b = $('m-go'); b.disabled = true; b.textContent = 'Envoi…';
+    var r = await call({ action: 'nouveau_devis', id: modalId, sinao_lignes: lignesM, devis_titre: bModal.titre(),
+      prochaine_date: $('m-date').value, heure: $('m-heure').value, duree_jours: $('m-duree').value, message: $('m-message').value });
+    b.disabled = false; b.textContent = 'Envoyer au client';
+    say($('m-msg'), r.message || (r.ok ? 'Envoyé.' : 'Erreur'), r.ok); $('m-msg').classList.remove('hidden');
+    if (r.ok) { open[modalId] = true; load(); setTimeout(fermerModal, 1800); }
+  };
+
+  $('f-new').onsubmit = async function (e) {
+    e.preventDefault();
+    var m = $('n-msg');
+    $('n-go').disabled = true; $('n-go').textContent = 'Création du devis et envoi…';
+    try {
+      var devis = await readPdf($('n-devis'));
+      var r = await call({
+        action: 'create', client_name: $('n-name').value, client_email: $('n-email').value,
+        client_phone: $('n-phone').value, address: $('n-address').value, notes: $('n-notes').value, devis: devis, demande_id: demandeEnCours,
+        sinao_lignes: devis || !bNew.actif() ? null : bNew.lignes(), devis_titre: bNew.titre()
+      });
+      say(m, r.message || (r.ok ? 'Client créé.' : 'Erreur'), r.ok);
+      if (r.id && r.ok) { $('f-new').reset(); demandeEnCours = null; bNew.reset(); $('apercu').classList.add('hidden'); }
+      if (r.id) { open[r.id] = true; load(); }
+    } catch (err) { say(m, 'Erreur : ' + err.message, false); }
+    m.classList.remove('hidden');
+    $('n-go').disabled = false; $('n-go').textContent = 'Créer et envoyer';
+  };
+
+  boot();
+})();
+</script>
+</body>
+</html>
