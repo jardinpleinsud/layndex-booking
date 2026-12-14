@@ -78,6 +78,7 @@
 <header>
   <img id="logo" class="hidden" alt="" />
   <h1><span id="co-name">Layndex</span><small>Nouveaux clients · Avance immédiate</small></h1>
+  <select id="switch" class="hidden" style="width:auto;max-width:170px;padding:7px 10px;font-size:13px;border-radius:8px;border:none;"></select>
   <button id="logout" class="hidden">Déconnexion</button>
 </header>
 
@@ -236,6 +237,18 @@
     if (co.accent_color) root.setProperty('--c', co.accent_color);
     if (co.background_color) document.body.style.background = co.background_color;
     show('app');
+    var mc = await sb.rpc('my_companies');
+    if (!mc.error && mc.data && mc.data.length > 1) {
+      $('switch').innerHTML = mc.data.map(function (x) {
+        return '<option value="' + x.company_id + '"' + (x.is_current ? ' selected' : '') + '>🏢 ' + esc(x.name) + '</option>';
+      }).join('');
+      $('switch').classList.remove('hidden');
+      $('switch').onchange = async function () {
+        var r = await sb.rpc('switch_company', { target: this.value });
+        if (r.error) { alert(r.error.message); return; }
+        location.reload();
+      };
+    }
     load();
     chargerProduits();
   }
