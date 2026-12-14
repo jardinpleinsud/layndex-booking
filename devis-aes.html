@@ -76,14 +76,8 @@
           <select id="ville-sel"><option value="">← Code postal d'abord</option></select>
           <input id="ville" name="ville" class="hidden" autocomplete="address-level2" placeholder="Votre ville" style="margin-top:8px" /></div>
       </div>
-      <div class="row">
-        <div><label for="agence">Votre secteur</label>
-          <select id="agence" name="agence">
-            <option value="Apt">Apt et alentours</option>
-            <option value="Remoulins">Remoulins et alentours</option>
-            <option value="Autre">Autre</option>
-          </select></div>
-        <div><label for="service">Prestation</label>
+      <input type="hidden" id="agence" name="agence" value="Autre" />
+      <div><label for="service">Prestation</label>
           <select id="service" name="service">
             <option>Entretien de jardin (Jard'Impeccable)</option>
             <option>Taille de haies / arbustes</option>
@@ -91,7 +85,6 @@
             <option>Entretien de la maison</option>
             <option>Autre</option>
           </select></div>
-      </div>
       <label for="message">Votre besoin (surface, fréquence, ville…)</label>
       <textarea id="message" name="message" placeholder="Ex. : jardin de 500 m² à Apt, taille de haies et tonte une fois par mois"></textarea>
       <input class="hp" name="bot-field" tabindex="-1" autocomplete="off" aria-hidden="true" />
