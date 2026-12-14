@@ -316,6 +316,8 @@
       var d = demandes.find(function (x) { return x.id === ds.convert; });
       demandeEnCours = d.id;
       $('n-name').value = d.nom || ''; $('n-email').value = d.email || ''; $('n-phone').value = d.tel || '';
+      var lieu = /^📍 (.+)/.exec(d.message || '');
+      if (lieu && $('n-address') && !$('n-address').value) $('n-address').value = lieu[1].trim();
       $('n-notes').value = [d.service, d.agence ? 'Agence ' + d.agence : '', d.message].filter(Boolean).join(' — ');
       $('card-new').scrollIntoView({ behavior: 'smooth' });
       $('n-email').focus();
