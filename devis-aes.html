@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Demande de devis gratuit — AES SAP · Jard'Impeccable</title>
+<meta name="description" content="Entretien de jardin à domicile : 240 € la journée de jardinier, évacuation des végétaux comprise, après avance immédiate de crédit d'impôt." />
+<link rel="icon" href="https://aes-sap.com/logo.png" />
+<style>
+  :root { --navy: #1a3a6b; --orange: #F97316; --cream: #fff5ee; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background: var(--cream); color: #1e293b; }
+  header { background: var(--navy); color: #fff; padding: 18px 20px 70px; text-align: center; }
+  header img { height: 54px; background: #fff; border-radius: 14px; padding: 6px 12px; }
+  header h1 { font-size: 24px; margin: 14px 0 6px; line-height: 1.25; }
+  header p { margin: 0; opacity: .9; font-size: 15px; }
+  main { max-width: 560px; margin: -52px auto 40px; padding: 0 16px; }
+  .card { background: #fff; border-radius: 18px; box-shadow: 0 8px 30px rgba(26,58,107,.12); padding: 22px; margin-bottom: 16px; }
+  .offre { border: 2px solid var(--orange); }
+  .offre .t { color: var(--orange); font-weight: 800; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; }
+  .offre .n { color: var(--navy); font-weight: 800; font-size: 20px; margin: 4px 0; }
+  .offre .p { font-size: 34px; font-weight: 900; color: var(--navy); }
+  .offre .p small { font-size: 15px; font-weight: 600; color: #475569; }
+  .offre ul { margin: 10px 0 0; padding-left: 20px; line-height: 1.6; font-size: 15px; }
+  h2 { color: var(--navy); font-size: 19px; margin: 0 0 14px; }
+  label { display: block; font-weight: 700; font-size: 14px; color: var(--navy); margin: 12px 0 5px; }
+  input, select, textarea { width: 100%; font: inherit; font-size: 16px; padding: 12px 13px; border: 1.5px solid #e2e8f0; border-radius: 12px; background: #fff; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--orange); }
+  textarea { min-height: 96px; resize: vertical; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 460px) { .row { grid-template-columns: 1fr; } }
+  button { width: 100%; margin-top: 18px; padding: 15px; font: inherit; font-size: 17px; font-weight: 800; color: #fff; background: var(--orange); border: 0; border-radius: 14px; cursor: pointer; }
+  button:disabled { opacity: .6; }
+  .hp { position: absolute; left: -9999px; }
+  .msg { margin-top: 12px; padding: 12px 14px; border-radius: 12px; font-size: 15px; }
+  .ko { background: #FEF2F2; color: #B91C1C; }
+  .merci { text-align: center; }
+  .merci .ico { font-size: 52px; }
+  .note { font-size: 12.5px; color: #64748b; margin-top: 12px; line-height: 1.5; }
+  .hidden { display: none; }
+  footer { text-align: center; font-size: 13px; color: #64748b; padding-bottom: 30px; }
+  footer a { color: var(--navy); }
+</style>
+</head>
+<body>
+<header>
+  <img src="https://aes-sap.com/logo.png" alt="AES SAP" />
+  <h1>Votre jardin entretenu,<br>sans vous ruiner</h1>
+  <p>Devis gratuit · Réponse rapide · Secteur Apt &amp; Remoulins</p>
+</header>
+
+<main>
+  <div class="card offre">
+    <div class="t">⭐ Notre formule phare</div>
+    <div class="n">Formule Jard'Impeccable</div>
+    <div class="p">240 € <small>/ jour / jardinier</small></div>
+    <ul>
+      <li><strong>Évacuation des végétaux comprise</strong></li>
+      <li>Prix après <strong>avance immédiate</strong> de crédit d'impôt : vous ne payez que la moitié, rien à avancer</li>
+      <li>Tonte, taille, débroussaillage, désherbage, entretien courant</li>
+    </ul>
+  </div>
+
+  <div class="card" id="form-card">
+    <h2>📩 Demandez votre devis gratuit</h2>
+    <form id="f" novalidate>
+      <label for="nom">Nom et prénom *</label>
+      <input id="nom" name="nom" autocomplete="name" required />
+      <div class="row">
+        <div><label for="tel">Téléphone *</label><input id="tel" name="tel" type="tel" autocomplete="tel" inputmode="tel" /></div>
+        <div><label for="email">E-mail</label><input id="email" name="email" type="email" autocomplete="email" /></div>
+      </div>
+      <div class="row">
+        <div><label for="agence">Votre secteur</label>
+          <select id="agence" name="agence">
+            <option value="Apt">Apt et alentours</option>
+            <option value="Remoulins">Remoulins et alentours</option>
+            <option value="Autre">Autre</option>
+          </select></div>
+        <div><label for="service">Prestation</label>
+          <select id="service" name="service">
+            <option>Entretien de jardin (Jard'Impeccable)</option>
+            <option>Taille de haies / arbustes</option>
+            <option>Tonte / débroussaillage</option>
+            <option>Entretien de la maison</option>
+            <option>Autre</option>
+          </select></div>
+      </div>
+      <label for="message">Votre besoin (surface, fréquence, ville…)</label>
+      <textarea id="message" name="message" placeholder="Ex. : jardin de 500 m² à Apt, taille de haies et tonte une fois par mois"></textarea>
+      <input class="hp" name="bot-field" tabindex="-1" autocomplete="off" aria-hidden="true" />
+      <button id="go" type="submit">Recevoir mon devis gratuit</button>
+      <div id="err" class="msg ko hidden"></div>
+      <p class="note">Vos coordonnées servent uniquement à vous recontacter pour ce devis. Service à la personne déclaré — 50 % de crédit d'impôt selon l'article 199 sexdecies du CGI.</p>
+    </form>
+  </div>
+
+  <div class="card merci hidden" id="merci">
+    <div class="ico">✅</div>
+    <h2>Merci, demande bien reçue !</h2>
+    <p>Nous vous recontactons très vite pour fixer un rendez-vous et établir votre devis gratuit.</p>
+  </div>
+</main>
+<footer>AES SAP · Service à la personne · Jardin &amp; Maison — <a href="https://aes-sap.com">aes-sap.com</a></footer>
+
+<script>
+(function () {
+  var URL_FN = 'https://awlxtylhrrzolddvwmeu.supabase.co/functions/v1/devis-site?c=fefc48d3-d651-4e7b-943c-0c3eb2121906';
+  var f = document.getElementById('f'), err = document.getElementById('err'), go = document.getElementById('go');
+  var q = new URLSearchParams(location.search);
+  var source = 'pub' + (q.get('utm_source') ? '-' + q.get('utm_source') : '');
+  function ko(t) { err.textContent = t; err.classList.remove('hidden'); }
+  f.addEventListener('submit', async function (e) {
+    e.preventDefault(); err.classList.add('hidden');
+    var d = {};
+    new FormData(f).forEach(function (v, k) { d[k] = String(v).trim(); });
+    if (!d.nom) return ko('Merci d\'indiquer votre nom.');
+    var tel = d.tel.replace(/[\s.\-]/g, '');
+    if (!/^(0|\+33)[1-9]\d{8}$/.test(tel)) return ko('Merci d\'indiquer un numéro de téléphone valide.');
+    if (d.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) return ko('L\'adresse e-mail semble incorrecte.');
+    d.source = source.slice(0, 40);
+    go.disabled = true; go.textContent = 'Envoi…';
+    try {
+      var r = await fetch(URL_FN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) });
+      var j = await r.json().catch(function () { return {}; });
+      if (!r.ok || j.ok === false) throw new Error(j.message || 'Erreur');
+      document.getElementById('form-card').classList.add('hidden');
+      document.getElementById('merci').classList.remove('hidden');
+      window.scrollTo(0, 0);
+    } catch (x) {
+      go.disabled = false; go.textContent = 'Recevoir mon devis gratuit';
+      ko('L\'envoi n\'a pas fonctionné. Réessayez dans un instant ou écrivez-nous à agence-apt@aes-sap.com.');
+    }
+  });
+})();
+</script>
+</body>
+</html>
