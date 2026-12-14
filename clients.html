@@ -37,6 +37,7 @@
   .client .name { font-weight: 700; flex: 1; }
   .client .sub { font-size: 13px; color: #64748B; }
   .badge { font-size: 12px; font-weight: 700; border-radius: 999px; padding: 4px 10px; white-space: nowrap; }
+  .b-importe { background: #F1F5F9; color: #475569; }
   .b-envoye { background: #FEF3C7; color: #92400E; }
   .b-rempli { background: #E0F2FE; color: #075985; }
   .b-transmis { background: #DCFCE7; color: #166534; }
@@ -149,6 +150,8 @@
     <div class="card">
       <h2>📇 Fichier clients</h2>
       <div class="filter"><input id="q" placeholder="Rechercher un client…" /><button class="btn sm ghost" id="refresh">↻</button></div>
+      <div style="margin:8px 0 12px"><button class="btn sm ghost" id="import-sinao">⬇️ Importer mes clients Sinao</button>
+        <div class="msg hidden" id="import-msg"></div></div>
       <div id="list">Chargement…</div>
     </div>
   </div>
@@ -199,7 +202,7 @@
   var rows = [];
   var histos = {};
   var open = {};
-  var STATUTS = { envoye: 'Mail envoyé', rempli: 'Formulaire rempli', transmis: 'Transmis URSSAF', active: 'Compte URSSAF actif', erreur: 'Erreur' };
+  var STATUTS = { importe: 'Importé de Sinao', envoye: 'Mail envoyé', rempli: 'Formulaire rempli', transmis: 'Transmis URSSAF', active: 'Compte URSSAF actif', erreur: 'Erreur' };
   var esc = function (s) { return s == null ? '' : String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
 
   function show(v) { $('v-login').classList.toggle('hidden', v !== 'login'); $('v-app').classList.toggle('hidden', v !== 'app'); $('logout').classList.toggle('hidden', v !== 'app'); }
@@ -322,6 +325,14 @@
     }
   });
   $('refresh').onclick = load;
+  $('import-sinao').onclick = async function () {
+    var b = this, m = $('import-msg');
+    b.disabled = true; b.textContent = '⏳ Import en cours…';
+    var r = await call({ action: 'import_sinao' });
+    b.disabled = false; b.textContent = '⬇️ Importer mes clients Sinao';
+    say(m, r.message || (r.ok ? 'Import terminé.' : 'Erreur'), r.ok); m.classList.remove('hidden');
+    if (r.ok) await load();
+  };
   $('q').oninput = render;
 
   function render() {
@@ -331,7 +342,7 @@
     $('list').innerHTML = list.map(function (c) {
       var d = open[c.id] ? detail(c) : '';
       return '<div class="client" data-id="' + c.id + '"><div class="top"><div class="name">' + esc(c.client_name) +
-        '<div class="sub">' + esc(c.client_email) + (c.client_phone ? ' · ' + esc(c.client_phone) : '') + '</div></div>' +
+        '<div class="sub">' + (c.client_email ? esc(c.client_email) : '⚠️ pas d\'e-mail') + (c.client_phone ? ' · ' + esc(c.client_phone) : '') + '</div></div>' +
         '<span class="badge b-' + c.statut + '">' + STATUTS[c.statut] + '</span></div>' + d + '</div>';
     }).join('');
     [].forEach.call(document.querySelectorAll('.client .top'), function (t) {
@@ -371,7 +382,9 @@
     }).join('') + '</div>';
     html += '<div class="actions">' +
       '<button class="btn sm" data-modal="' + c.id + '">🧾 Nouveau devis / 📅 prochaine date</button>' +
-      '<button class="btn sm ghost" data-act="resend_mail" data-id="' + c.id + '">✉️ Renvoyer le mail</button>' +
+      (c.statut === 'importe'
+        ? '<button class="btn sm ghost" data-act="resend_mail" data-id="' + c.id + '">🏛️ Envoyer le formulaire avance immédiate</button>'
+        : '<button class="btn sm ghost" data-act="resend_mail" data-id="' + c.id + '">✉️ Renvoyer le mail</button>') +
       '<label class="btn sm ghost" style="margin:0">📎 Nouveau devis<input type="file" accept="application/pdf" class="hidden" data-devis="' + c.id + '"></label>' +
       (c.rempli_at && c.statut !== 'transmis' && c.statut !== 'active' ? '<button class="btn sm" data-act="transmit" data-id="' + c.id + '">🏛️ Transmettre à l\'URSSAF</button>' : '') +
       (c.urssaf_id_client ? '<button class="btn sm ghost" data-act="status" data-id="' + c.id + '">🔎 Vérifier le compte URSSAF</button>' : '') +
