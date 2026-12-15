@@ -112,7 +112,7 @@
       <form id="f-new">
         <div class="grid">
           <div><label for="n-name">Nom du client *</label><input id="n-name" required /></div>
-          <div><label for="n-email">E-mail du client *</label><input id="n-email" type="email" required /></div>
+          <div><label for="n-email">E-mail du client *</label><input id="n-email" type="email" required data-typo /></div>
           <div><label for="n-phone">Téléphone</label><input id="n-phone" type="tel" /></div>
           <div><label for="n-address">Adresse d'intervention</label><input id="n-address" /></div>
         </div>
@@ -578,6 +578,42 @@
   };
 
   boot();
+})();
+</script>
+<script>
+/* Alerte « Vous vouliez dire …@gmail.com ? » sous les champs e-mail marqués data-typo. */
+(function () {
+  var DOM = ['gmail.com','hotmail.com','hotmail.fr','outlook.com','outlook.fr','live.fr','live.com','yahoo.fr','yahoo.com','orange.fr','wanadoo.fr','free.fr','sfr.fr','neuf.fr','laposte.net','icloud.com','me.com','bbox.fr','aol.com','msn.com'];
+  function dist(a, b) {
+    var d = [], i, j;
+    for (i = 0; i <= a.length; i++) { d[i] = [i]; for (j = 1; j <= b.length; j++) d[i][j] = i ? 0 : j; }
+    for (i = 1; i <= a.length; i++) for (j = 1; j <= b.length; j++) {
+      d[i][j] = Math.min(d[i-1][j] + 1, d[i][j-1] + 1, d[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i-1] === b[j-2] && a[i-2] === b[j-1]) d[i][j] = Math.min(d[i][j], d[i-2][j-2] + 1);
+    }
+    return d[a.length][b.length];
+  }
+  window.suggestionEmail = function (email) {
+    var m = /^([^\s@]+)@([^\s@]+)$/.exec((email || '').trim().toLowerCase());
+    if (!m || DOM.indexOf(m[2]) >= 0) return null;
+    var best = null, bd = 3;
+    DOM.forEach(function (x) { var k = dist(m[2], x); if (k < bd) { bd = k; best = x; } });
+    return best && bd <= (m[2].length > 8 ? 2 : 1) ? m[1] + '@' + best : null;
+  };
+  document.querySelectorAll('input[data-typo]').forEach(function (inp) {
+    var box = document.createElement('div');
+    box.style.cssText = 'display:none;background:#FEF3C7;color:#92400E;border-radius:10px;padding:9px 11px;margin-top:6px;font-size:14px;cursor:pointer';
+    inp.insertAdjacentElement('afterend', box);
+    function maj() {
+      var s = window.suggestionEmail(inp.value);
+      box.style.display = s ? 'block' : 'none';
+      if (s) box.innerHTML = '⚠️ Vous vouliez dire <b></b> ? <u>Corriger</u>', box.querySelector('b').textContent = s;
+      box.dataset.s = s || '';
+    }
+    box.onclick = function () { inp.value = box.dataset.s; maj(); inp.dispatchEvent(new Event('input')); };
+    inp.addEventListener('input', maj); inp.addEventListener('blur', maj); inp.addEventListener('change', maj);
+    setInterval(function () { if (box.dataset.v !== inp.value) { box.dataset.v = inp.value; maj(); } }, 800);
+  });
 })();
 </script>
 </body>
