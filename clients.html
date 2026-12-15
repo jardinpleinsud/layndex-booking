@@ -73,6 +73,17 @@
   .modal-head button { background: #F1F5F9; border: none; border-radius: 8px; width: 36px; height: 36px; font-size: 18px; cursor: pointer; }
   .histo { margin-top: 10px; font-size: 13px; }
   .histo div { padding: 6px 0; border-top: 1px dashed #E2E8F0; }
+  .histo .interv { border: 1px solid #E2E8F0; border-radius: 12px; padding: 10px 12px; margin-top: 8px; background: #fff; }
+  .histo .interv div { border-top: none; padding: 3px 0; }
+  .ph-avant { margin-top: 12px; }
+  .thumbs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .thumbs img { width: 64px; height: 64px; object-fit: cover; border-radius: 8px; cursor: zoom-in; background: #E2E8F0; display: block; }
+  .thumbs .x { position: relative; display: inline-block; }
+  .thumbs .x button { position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; border-radius: 11px; border: none; background: #0F172A; color: #fff; font-size: 11px; cursor: pointer; }
+  .ph-titre { font-weight: 600; margin-top: 6px; }
+  #viewer { position: fixed; inset: 0; background: rgba(0,0,0,.92); z-index: 80; display: flex; align-items: center; justify-content: center; }
+  #viewer img { max-width: 96vw; max-height: 82vh; object-fit: contain; touch-action: pinch-zoom; }
+  #viewer .vb { position: absolute; background: rgba(255,255,255,.15); color: #fff; border: none; border-radius: 22px; min-width: 44px; height: 44px; font-size: 20px; cursor: pointer; padding: 0 14px; text-decoration: none; display: flex; align-items: center; justify-content: center; }
   .msg { overflow-wrap: anywhere; word-break: break-word; white-space: normal; }
 </style>
 </head>
@@ -140,6 +151,8 @@
               <div class="big"><span>Reste à payer par le client</span><span class="t-reste">0,00 €</span></div>
             </div>
           </div>
+          <div class="ph-avant" id="ph-new"><label class="btn sm ghost" style="margin:0">📸 Ajouter des photos avant<input type="file" accept="image/*" multiple class="hidden"></label>
+            <span class="sub ph-n"></span><div class="sub">Rangées avec ce devis : elles deviendront les photos avant de l'intervention sur le planning.</div><div class="thumbs"></div></div>
           <details style="margin-top:12px"><summary class="sub" style="cursor:pointer">…ou joindre un devis PDF déjà fait</summary>
             <input id="n-devis" type="file" accept="application/pdf" style="margin-top:8px" />
           </details>
@@ -166,6 +179,13 @@
 </main>
 
 
+<div id="viewer" class="hidden"><img id="v-img" alt="">
+  <button class="vb" id="v-close" style="top:14px;right:14px">✕</button>
+  <button class="vb" id="v-prev" style="left:10px;top:50%">‹</button>
+  <button class="vb" id="v-next" style="right:10px;top:50%">›</button>
+  <a class="vb" id="v-dl" style="bottom:18px;left:50%;transform:translateX(-50%);font-size:15px" href="#">⬇️ Télécharger</a>
+  <span id="v-n" style="position:absolute;top:24px;left:18px;color:#fff;font-size:14px"></span></div>
+
 <div id="modal" class="modal hidden">
   <div class="card">
     <div class="modal-head"><h2 style="margin:0">🧾 Devis / 📅 prochaine date<br><small class="sub" id="m-client"></small></h2><button type="button" id="m-close">✕</button></div>
@@ -184,14 +204,21 @@
           <div class="big"><span>Reste à payer par le client</span><span class="t-reste">0,00 €</span></div>
         </div>
       </div>
+      <div class="ph-avant" id="ph-modal"><label class="btn sm ghost" style="margin:0">📸 Ajouter des photos avant<input type="file" accept="image/*" multiple class="hidden"></label>
+        <span class="sub ph-n"></span><div class="thumbs"></div></div>
     </div>
     <div class="devis">
-      <h3>📅 Prochaine intervention</h3>
-      <div class="sub">Ajoutée directement au planning Layndex AES et annoncée au client dans le mail.</div>
+      <h3 id="m-titre-date">📅 Prochaine intervention</h3>
+      <div class="sub">Ajoutée directement au planning, annoncée au client dans le mail ; les jardiniers choisis reçoivent une notification.</div>
       <div class="grid">
         <div><label for="m-date">Date</label><input id="m-date" type="date" /></div>
         <div><label for="m-heure">Heure d'arrivée</label><input id="m-heure" type="time" value="08:00" /></div>
         <div><label for="m-duree">Durée (jours)</label><input id="m-duree" type="number" min="1" max="30" value="1" /></div>
+      </div>
+      <div id="m-jard">
+        <label for="m-nbj">Nombre de jardiniers</label><select id="m-nbj"></select>
+        <div class="grid" id="m-jards"></div>
+        <div class="sub" id="m-jard-vide"></div>
       </div>
       <label for="m-message">Petit mot pour le client (optionnel)</label>
       <textarea id="m-message" placeholder="Ex. : Comme convenu, nous reviendrons pour la taille des oliviers."></textarea>
@@ -210,6 +237,9 @@
   var rows = [];
   var histos = {};
   var open = {};
+  var companyId = null, equipiers = [];
+  var phDevis = {}, chantiersPar = {}, heuresPar = {}, urlCache = {};
+  var STATUT_CH = { scheduled: '📅 Programmé', in_progress: '🔧 En cours', completed: '✅ Terminé', cancelled: 'Annulé', pending_client_date: 'En attente de date' };
   var STATUTS = { importe: 'Importé de Sinao', envoye: 'Mail envoyé', rempli: 'Formulaire rempli', transmis: '🏛️ Inscription en cours', active: '🏛️ ✓ Inscrit URSSAF', erreur: 'Erreur' };
   var esc = function (s) { return s == null ? '' : String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
 
@@ -240,6 +270,8 @@
     var p = await sb.from('profiles').select('role, company_id, companies(name, logo_url, primary_color, accent_color, background_color)').eq('id', s.user.id).single();
     if (p.error || !p.data || p.data.role !== 'admin') { await sb.auth.signOut(); say($('l-msg'), 'Compte non administrateur.', false); $('l-msg').classList.remove('hidden'); return show('login'); }
     var co = p.data.companies || {};
+    companyId = p.data.company_id;
+    sb.from('equipiers').select('id, full_name').is('archived_at', null).order('full_name').then(function (r) { equipiers = r.data || []; });
     $('co-name').textContent = co.name || 'Layndex';
     // Lien de la page de demande de devis : uniquement pour AES SAP (la page est à ses couleurs).
     if (p.data.company_id === 'fefc48d3-d651-4e7b-943c-0c3eb2121906') $('d-lien').classList.remove('hidden');
@@ -283,6 +315,17 @@
     var h = await sb.from('client_devis').select('*').order('created_at', { ascending: false });
     histos = {};
     (h.data || []).forEach(function (x) { (histos[x.inscription_id] = histos[x.inscription_id] || []).push(x); });
+    var ph = await sb.from('client_photos').select('id, devis_id, path, thumb_path, created_at').not('devis_id', 'is', null).order('created_at');
+    phDevis = {};
+    (ph.data || []).forEach(function (x) { (phDevis[x.devis_id] = phDevis[x.devis_id] || []).push(x); });
+    var chIds = (h.data || []).map(function (x) { return x.chantier_id; }).filter(Boolean);
+    chantiersPar = {}; heuresPar = {};
+    if (chIds.length) {
+      var ch = await sb.from('chantiers').select('id, status, scheduled_date, start_time, photo_before_urls, photo_after_urls, teams(name)').in('id', chIds);
+      (ch.data || []).forEach(function (x) { chantiersPar[x.id] = x; });
+      var hr = await sb.from('chantier_heures').select('chantier_id, heure_arrivee, heure_depart, photo_urls, profiles(full_name)').in('chantier_id', chIds);
+      (hr.data || []).forEach(function (x) { (heuresPar[x.chantier_id] = heuresPar[x.chantier_id] || []).push(x); });
+    }
     render();
     loadDemandes();
   }
@@ -368,6 +411,7 @@
       t.onclick = function () { var id = t.parentNode.dataset.id; open[id] = !open[id]; render(); };
     });
     [].forEach.call(document.querySelectorAll('[data-act]'), function (b) { b.onclick = action; });
+    hydrater();
     [].forEach.call(document.querySelectorAll('[data-suppr]'), function (b) {
       // Confirmation dans la page (pas de fenêtre du navigateur) : 1er clic = demande, 2e clic = suppression.
       b.onclick = async function () {
@@ -393,6 +437,157 @@
   }
 
   function fmtDate(d) { return d ? new Date(d).toLocaleDateString('fr-FR') : ''; }
+  function vignettes(paths, groupe) {
+    return '<div class="thumbs">' + paths.map(function (p, i) {
+      return '<img data-path="' + esc(p.thumb || p.path) + '" data-full="' + esc(p.path) + '" data-groupe="' + groupe + '" data-i="' + i + '" alt="">';
+    }).join('') + '</div>';
+  }
+  function hm(t) { return t ? String(t).slice(0, 5).replace(':', 'h') : '…'; }
+  function duree(a, b) {
+    if (!a || !b) return '';
+    var m = (+b.slice(0, 2) * 60 + +b.slice(3, 5)) - (+a.slice(0, 2) * 60 + +a.slice(3, 5));
+    return m > 0 ? ' (' + Math.floor(m / 60) + 'h' + String(m % 60).padStart(2, '0') + ')' : '';
+  }
+  function interv(x) {
+    var ph = (phDevis[x.id] || []).map(function (p) { return { path: p.path, thumb: p.thumb_path }; });
+    var ch = x.chantier_id ? chantiersPar[x.chantier_id] : null;
+    var h = '<div class="interv"><div><strong>' + (x.numero ? 'Devis ' + esc(x.numero) : esc(x.titre || 'Intervention')) + '</strong> · ' + fmtDate(x.created_at) +
+      (x.total_ttc != null ? ' · ' + euro(x.total_ttc * 100) + ' TTC' : '') + '</div>';
+    if (ch) {
+      h += '<div>📅 ' + fmtDate(ch.scheduled_date) + (ch.start_time ? ' à ' + hm(ch.start_time) : '') +
+        ' · 👷 ' + esc((ch.teams && ch.teams.name) || 'jardiniers à assigner') + ' · ' + (STATUT_CH[ch.status] || ch.status) + '</div>';
+    } else if (x.prochaine_date) {
+      h += '<div>📅 ' + fmtDate(x.prochaine_date) + '</div>';
+    } else {
+      h += '<div><button class="btn sm" data-prog="' + x.id + '">✅ Devis accepté → programmer une date</button></div>';
+    }
+    h += '<div class="ph-titre">📸 Photos avant' + (ph.length ? ' (' + ph.length + ')' : '') + '</div>' +
+      (ph.length ? vignettes(ph, 'av-' + x.id) : '') +
+      '<label class="btn sm ghost" style="margin:6px 0 0">📸 Ajouter des photos avant<input type="file" accept="image/*" multiple class="hidden" data-phdevis="' + x.id + '" data-insc="' + x.inscription_id + '"></label>';
+    if (ch) {
+      var hs = heuresPar[ch.id] || [];
+      if (hs.length) h += '<div class="ph-titre">⏱️ Heures</div>' + hs.map(function (r) {
+        return '<div>' + esc((r.profiles && r.profiles.full_name) || 'Jardinier') + ' : ' + hm(r.heure_arrivee) + ' → ' + hm(r.heure_depart) + duree(r.heure_arrivee, r.heure_depart) + '</div>';
+      }).join('');
+      var apres = (ch.photo_after_urls || []).concat([].concat.apply([], hs.map(function (r) { return r.photo_urls || []; })));
+      apres = apres.filter(function (p, i) { return p && apres.indexOf(p) === i; }).map(function (p) { return { path: p }; });
+      h += '<div class="ph-titre">📷 Photos après' + (apres.length ? ' (' + apres.length + ')' : '') + '</div>' +
+        (apres.length ? vignettes(apres, 'ap-' + x.id) : '<div class="sub">Ajoutées par les jardiniers quand ils pointent leurs heures.</div>');
+    }
+    return h + '</div>';
+  }
+  // Charge les miniatures visibles (liens signés, gardés en cache).
+  async function hydrater() {
+    var imgs = [].slice.call(document.querySelectorAll('img[data-path]:not([src])'));
+    var manquants = imgs.map(function (i) { return i.dataset.path; }).filter(function (p, i, a) { return !urlCache[p] && a.indexOf(p) === i; });
+    for (var k = 0; k < manquants.length; k += 100) {
+      var r = await sb.storage.from('site-photos').createSignedUrls(manquants.slice(k, k + 100), 86400);
+      (r.data || []).forEach(function (x) { if (x.signedUrl) urlCache[x.path] = x.signedUrl; });
+    }
+    imgs.forEach(function (i) { if (urlCache[i.dataset.path]) i.src = urlCache[i.dataset.path]; });
+  }
+  // Visionneuse : flèches / glisser, téléchargement.
+  var vue = { liste: [], i: 0 };
+  async function montrer() {
+    var p = vue.liste[vue.i];
+    $('v-n').textContent = (vue.i + 1) + ' / ' + vue.liste.length;
+    $('v-img').src = urlCache[p] || '';
+    if (!urlCache[p]) { var r = await sb.storage.from('site-photos').createSignedUrl(p, 86400); if (r.data) { urlCache[p] = r.data.signedUrl; $('v-img').src = urlCache[p]; } }
+    $('v-prev').style.visibility = vue.i > 0 ? '' : 'hidden';
+    $('v-next').style.visibility = vue.i < vue.liste.length - 1 ? '' : 'hidden';
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!(t.tagName === 'IMG' && t.dataset.full)) return;
+    vue.liste = [].slice.call(document.querySelectorAll('img[data-groupe="' + t.dataset.groupe + '"]')).map(function (i) { return i.dataset.full; });
+    vue.i = +t.dataset.i;
+    $('viewer').classList.remove('hidden'); document.body.style.overflow = 'hidden';
+    montrer();
+  });
+  function fermerVue() { $('viewer').classList.add('hidden'); document.body.style.overflow = ''; }
+  $('v-close').onclick = fermerVue;
+  $('v-prev').onclick = function () { if (vue.i > 0) { vue.i--; montrer(); } };
+  $('v-next').onclick = function () { if (vue.i < vue.liste.length - 1) { vue.i++; montrer(); } };
+  $('v-dl').onclick = async function (e) {
+    e.preventDefault();
+    var r = await sb.storage.from('site-photos').createSignedUrl(vue.liste[vue.i], 600, { download: 'photo-' + (vue.i + 1) + '.jpg' });
+    if (r.data) location.href = r.data.signedUrl;
+  };
+  var x0 = null;
+  $('viewer').addEventListener('touchstart', function (e) { x0 = e.touches.length === 1 ? e.touches[0].clientX : null; });
+  $('viewer').addEventListener('touchend', function (e) {
+    if (x0 == null || (window.visualViewport && window.visualViewport.scale > 1.05)) return;
+    var dx = e.changedTouches[0].clientX - x0; x0 = null;
+    if (dx < -50) $('v-next').onclick(); else if (dx > 50) $('v-prev').onclick();
+  });
+  document.addEventListener('keydown', function (e) {
+    if ($('viewer').classList.contains('hidden')) return;
+    if (e.key === 'Escape') fermerVue(); else if (e.key === 'ArrowRight') $('v-next').onclick(); else if (e.key === 'ArrowLeft') $('v-prev').onclick();
+  });
+
+  // ── Photos avant : compressées dans le navigateur (1600 px + miniature 360 px) ──
+  function versJpeg(file, largeur, q) {
+    return new Promise(function (res, rej) {
+      var img = new Image();
+      img.onload = function () {
+        var k = Math.min(1, largeur / img.naturalWidth), c = document.createElement('canvas');
+        c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        c.toBlob(function (b) { URL.revokeObjectURL(img.src); b ? res(b) : rej(new Error('photo illisible')); }, 'image/jpeg', q);
+      };
+      img.onerror = function () { rej(new Error('format de photo non lu')); };
+      img.src = URL.createObjectURL(file);
+    });
+  }
+  async function envoyerPhotos(inscriptionId, devisId, files, onProg) {
+    var fait = 0, erreurs = 0, prochaine = 0;
+    async function une(f, k) {
+      try {
+        var base = companyId + '/clients/' + inscriptionId + '/' + Date.now() + '-' + k + '-' + Math.random().toString(36).slice(2, 7);
+        var b = await Promise.all([versJpeg(f, 1600, 0.6), versJpeg(f, 360, 0.5)]);
+        var a = await sb.storage.from('site-photos').upload(base + '.jpg', b[0], { contentType: 'image/jpeg', upsert: true });
+        if (a.error) throw a.error;
+        var m = await sb.storage.from('site-photos').upload(base + '_mini.jpg', b[1], { contentType: 'image/jpeg', upsert: true });
+        var ins = await sb.from('client_photos').insert({ company_id: companyId, inscription_id: inscriptionId, devis_id: devisId || null,
+          path: base + '.jpg', thumb_path: m.error ? null : base + '_mini.jpg' });
+        if (ins.error) throw ins.error;
+      } catch (e) { erreurs++; }
+      if (onProg) onProg(++fait, files.length);
+    }
+    await Promise.all(Array.from({ length: Math.min(3, files.length) }, async function () {
+      while (prochaine < files.length) { var k = prochaine++; await une(files[k], k); }
+    }));
+    if (devisId) await call({ action: 'photos_devis', devis_id: devisId });
+    return { ok: files.length - erreurs, erreurs: erreurs };
+  }
+  function pickerPhotos(root) {
+    var files = [];
+    var inp = root.querySelector('input');
+    inp.onchange = function () { files = files.concat([].slice.call(inp.files)).slice(0, 40); inp.value = ''; draw(); };
+    function draw() {
+      var t = root.querySelector('.thumbs'); t.innerHTML = '';
+      files.forEach(function (f, i) {
+        var d = document.createElement('span'); d.className = 'x';
+        d.innerHTML = '<img alt=""><button type="button">✕</button>';
+        d.querySelector('img').src = URL.createObjectURL(f);
+        d.querySelector('button').onclick = function () { files.splice(i, 1); draw(); };
+        t.appendChild(d);
+      });
+      root.querySelector('.ph-n').textContent = files.length ? ' ' + files.length + ' photo(s)' : '';
+    }
+    return { files: function () { return files.slice(); }, reset: function () { files = []; draw(); } };
+  }
+  var phNew = pickerPhotos($('ph-new')), phModal = pickerPhotos($('ph-modal'));
+  // Ajout de photos avant sur un devis existant (depuis l'historique)
+  document.addEventListener('change', async function (e) {
+    var inp = e.target; if (!inp.dataset || !inp.dataset.phdevis) return;
+    var files = [].slice.call(inp.files); if (!files.length) return;
+    var lab = inp.parentNode, txt = lab.firstChild;
+    txt.textContent = '⏳ Envoi 0/' + files.length + '…';
+    var r = await envoyerPhotos(inp.dataset.insc, inp.dataset.phdevis, files, function (f, n) { txt.textContent = '⏳ Envoi ' + f + '/' + n + '…'; });
+    if (r.erreurs) alert(r.erreurs + ' photo(s) non envoyée(s).');
+    open[inp.dataset.insc] = true; load();
+  });
   function detail(c) {
     var ibanMasque = c.iban ? c.iban.slice(0, 4) + ' •••• ' + c.iban.slice(-4) : '';
     var adresse = [c.numero_voie, c.lettre_voie, c.code_type_voie, c.libelle_voie, c.complement, c.lieu_dit].filter(Boolean).join(' ') +
@@ -416,11 +611,7 @@
     var html = '<div class="detail"><dl>' + lignes.filter(function (l) { return l[1]; }).map(function (l) { return '<dt>' + esc(l[0]) + '</dt><dd>' + esc(l[1]) + '</dd>'; }).join('') + '</dl>';
     if (c.urssaf_erreur && c.statut === 'erreur') html += '<div class="err-urssaf">⚠️ ' + esc(c.urssaf_erreur) + '</div>';
     var hs = histos[c.id] || [];
-    if (hs.length) html += '<div class="histo"><strong>Devis et interventions</strong>' + hs.map(function (x) {
-      return '<div>' + fmtDate(x.created_at) + (x.numero ? ' · Devis ' + esc(x.numero) : '') +
-        (x.total_ttc != null ? ' · ' + euro(x.total_ttc * 100) + ' TTC' : '') +
-        (x.prochaine_date ? ' · 📅 ' + fmtDate(x.prochaine_date) : '') + '</div>';
-    }).join('') + '</div>';
+    if (hs.length) html += '<div class="histo"><strong>Devis et interventions</strong>' + hs.map(interv).join('') + '</div>';
     html += '<div class="actions">' +
       '<button class="btn sm" data-modal="' + c.id + '">🧾 Nouveau devis / 📅 prochaine date</button>' +
       (c.statut === 'importe'
@@ -571,30 +762,80 @@
   $('m-avec-devis').onchange = function () {
     $('devis-modal').querySelector('.sinao-bloc').style.display = this.checked ? '' : 'none';
   };
-  document.addEventListener('click', function (e) {
-    var id = e.target.dataset && e.target.dataset.modal;
-    if (!id) return;
+  var choix = [], modeProg = null;
+  function renderJard() {
+    var max = Math.min(10, equipiers.length);
+    $('m-jard-vide').textContent = max ? '' : 'Aucun jardinier dans l\'entreprise pour l\'instant : ils apparaîtront quand ils l\'auront rejointe. Vous pourrez les assigner ensuite depuis le planning.';
+    $('m-nbj').style.display = max ? '' : 'none'; $('m-nbj').previousElementSibling.style.display = max ? '' : 'none';
+    var n = Math.min(+$('m-nbj').value || 0, max);
+    choix = choix.slice(0, n);
+    var html = '';
+    for (var i = 0; i < n; i++) {
+      html += '<div><label>Jardinier ' + (i + 1) + '</label><select data-j="' + i + '"><option value="">— choisir —</option>' + equipiers.map(function (o) {
+        var pris = choix.indexOf(o.id) >= 0 && choix[i] !== o.id;
+        return '<option value="' + o.id + '"' + (choix[i] === o.id ? ' selected' : '') + (pris ? ' disabled' : '') + '>' + esc(o.full_name) + '</option>';
+      }).join('') + '</select></div>';
+    }
+    $('m-jards').innerHTML = html;
+    [].forEach.call($('m-jards').querySelectorAll('select'), function (sel) {
+      sel.onchange = function () { choix[+sel.dataset.j] = sel.value; renderJard(); };
+    });
+  }
+  $('m-nbj').onchange = renderJard;
+  function ouvrirModal(id, devis) {
     var c = rows.find(function (x) { return x.id === id; });
-    modalId = id;
+    modalId = id; modeProg = devis || null;
     $('m-client').textContent = c.client_name + ' · ' + c.client_email;
     $('m-date').value = ''; $('m-message').value = ''; $('m-msg').classList.add('hidden');
     $('m-date').min = new Date().toISOString().slice(0, 10);
-    bModal.reset();
+    $('devis-modal').style.display = devis ? 'none' : '';
+    $('m-titre-date').textContent = devis ? '📅 Programmer ' + (devis.numero ? 'le devis ' + devis.numero : 'ce devis') + ' (accepté)' : '📅 Prochaine intervention';
+    $('m-go').textContent = devis ? 'Programmer et prévenir le client' : 'Envoyer au client';
+    var max = Math.min(10, equipiers.length);
+    $('m-nbj').innerHTML = Array.from({ length: max + 1 }, function (_, k) { return '<option value="' + k + '">' + (k === 0 ? '0 — à assigner plus tard' : k) + '</option>'; }).join('');
+    $('m-nbj').value = max ? '1' : '0'; choix = []; renderJard();
+    bModal.reset(); phModal.reset();
     $('modal').classList.remove('hidden');
     document.body.style.overflow = 'hidden';
+  }
+  document.addEventListener('click', function (e) {
+    var ds = e.target.dataset || {};
+    if (ds.modal) ouvrirModal(ds.modal);
+    if (ds.prog) {
+      var d = null;
+      Object.keys(histos).forEach(function (k) { histos[k].forEach(function (x) { if (x.id === ds.prog) d = x; }); });
+      if (d) ouvrirModal(d.inscription_id, d);
+    }
   });
   function fermerModal() { $('modal').classList.add('hidden'); document.body.style.overflow = ''; }
   $('m-close').onclick = fermerModal;
   $('m-go').onclick = async function () {
-    var avecDevis = $('m-avec-devis').checked && bModal.actif();
-    var lignesM = avecDevis ? bModal.lignes() : [];
-    if (!lignesM.length && !$('m-date').value) { say($('m-msg'), 'Ajoutez un devis ou une date.', false); $('m-msg').classList.remove('hidden'); return; }
-    var b = $('m-go'); b.disabled = true; b.textContent = 'Envoi…';
-    var r = await call({ action: 'nouveau_devis', id: modalId, sinao_lignes: lignesM, devis_titre: bModal.titre(),
-      prochaine_date: $('m-date').value, heure: $('m-heure').value, duree_jours: $('m-duree').value, message: $('m-message').value });
-    b.disabled = false; b.textContent = 'Envoyer au client';
-    say($('m-msg'), r.message || (r.ok ? 'Envoyé.' : 'Erreur'), r.ok); $('m-msg').classList.remove('hidden');
-    if (r.ok) { open[modalId] = true; load(); setTimeout(fermerModal, 1800); }
+    var b = $('m-go'), lib = b.textContent, m = $('m-msg');
+    var jardiniers = choix.filter(Boolean);
+    if (+$('m-nbj').value > 0 && jardiniers.length < +$('m-nbj').value && $('m-date').value) { say(m, 'Choisissez chaque jardinier (ou mettez 0).', false); m.classList.remove('hidden'); return; }
+    var r;
+    if (modeProg) {
+      if (!$('m-date').value) { say(m, 'Choisissez une date.', false); m.classList.remove('hidden'); return; }
+      b.disabled = true; b.textContent = 'Programmation…';
+      r = await call({ action: 'programmer', devis_id: modeProg.id, prochaine_date: $('m-date').value, heure: $('m-heure').value,
+        duree_jours: $('m-duree').value, jardiniers: jardiniers, message: $('m-message').value });
+    } else {
+      var avecDevis = $('m-avec-devis').checked && bModal.actif();
+      var lignesM = avecDevis ? bModal.lignes() : [];
+      if (!lignesM.length && !$('m-date').value) { say(m, 'Ajoutez un devis ou une date.', false); m.classList.remove('hidden'); return; }
+      b.disabled = true; b.textContent = 'Envoi…';
+      r = await call({ action: 'nouveau_devis', id: modalId, sinao_lignes: lignesM, devis_titre: bModal.titre(), jardiniers: jardiniers,
+        prochaine_date: $('m-date').value, heure: $('m-heure').value, duree_jours: $('m-duree').value, message: $('m-message').value });
+      var files = phModal.files();
+      if (r.devis_id && files.length) {
+        b.textContent = '⏳ Photos 0/' + files.length + '…';
+        var p = await envoyerPhotos(modalId, r.devis_id, files, function (f, n) { b.textContent = '⏳ Photos ' + f + '/' + n + '…'; });
+        r.message = (r.message || '') + ' · 📸 ' + p.ok + ' photo(s) avant jointe(s)' + (p.erreurs ? ' (' + p.erreurs + ' en échec)' : '') + '.';
+      }
+    }
+    b.disabled = false; b.textContent = lib;
+    say(m, r.message || (r.ok ? 'Envoyé.' : 'Erreur'), r.ok); m.classList.remove('hidden');
+    if (r.ok) { open[modalId] = true; load(); setTimeout(fermerModal, 2200); }
   };
 
   $('f-new').onsubmit = async function (e) {
@@ -608,8 +849,14 @@
         client_phone: $('n-phone').value, address: $('n-address').value, notes: $('n-notes').value, devis: devis, demande_id: demandeEnCours,
         sinao_lignes: devis || !bNew.actif() ? null : bNew.lignes(), devis_titre: bNew.titre()
       });
+      var files = phNew.files();
+      if (r.id && files.length) {
+        $('n-go').textContent = '⏳ Photos 0/' + files.length + '…';
+        var p = await envoyerPhotos(r.id, r.devis_id, files, function (f, n) { $('n-go').textContent = '⏳ Photos ' + f + '/' + n + '…'; });
+        r.message = (r.message || '') + ' · 📸 ' + p.ok + ' photo(s) avant jointe(s) au devis' + (p.erreurs ? ' (' + p.erreurs + ' en échec)' : '') + '.';
+      }
       say(m, r.message || (r.ok ? 'Client créé.' : 'Erreur'), r.ok);
-      if (r.id && r.ok) { $('f-new').reset(); demandeEnCours = null; bNew.reset(); $('apercu').classList.add('hidden'); }
+      if (r.id && r.ok) { $('f-new').reset(); demandeEnCours = null; bNew.reset(); phNew.reset(); $('apercu').classList.add('hidden'); }
       if (r.id) { open[r.id] = true; load(); }
     } catch (err) { say(m, 'Erreur : ' + err.message, false); }
     m.classList.remove('hidden');
