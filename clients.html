@@ -354,6 +354,14 @@
       t.onclick = function () { var id = t.parentNode.dataset.id; open[id] = !open[id]; render(); };
     });
     [].forEach.call(document.querySelectorAll('[data-act]'), function (b) { b.onclick = action; });
+    [].forEach.call(document.querySelectorAll('[data-suppr]'), function (b) {
+      b.onclick = async function () {
+        if (!confirm('Supprimer ' + b.dataset.nom + ' ?\n\nLa fiche, ses devis enregistrés et ses photos seront supprimés de Layndex. Action définitive.\nLe planning et Sinao ne sont pas touchés.')) return;
+        b.disabled = true; b.textContent = '⏳ Suppression…';
+        var r = await call({ action: 'delete', id: b.dataset.suppr });
+        if (r.ok) { await load(); } else { b.disabled = false; b.textContent = '🗑️ Supprimer ce client'; alert(r.message || 'Erreur'); }
+      };
+    });
   }
 
   function fmtDate(d) { return d ? new Date(d).toLocaleDateString('fr-FR') : ''; }
@@ -394,7 +402,8 @@
       (c.rempli_at && c.statut !== 'transmis' && c.statut !== 'active' ? '<button class="btn sm" data-act="transmit" data-id="' + c.id + '">🏛️ Transmettre à l\'URSSAF</button>' : '') +
       (c.urssaf_id_client ? '<button class="btn sm ghost" data-act="status" data-id="' + c.id + '">🔎 Vérifier le compte URSSAF</button>' : '') +
       '<button class="btn sm ghost" data-copy="' + c.token + '">🔗 Copier le lien du formulaire</button>' +
-      '</div><div class="msg hidden" id="m-' + c.id + '"></div></div>';
+      '</div><div class="msg hidden" id="m-' + c.id + '"></div>' +
+      '<div style="margin-top:14px;text-align:right"><button class="btn sm" style="background:#DC2626" data-suppr="' + c.id + '" data-nom="' + esc(c.client_name) + '">🗑️ Supprimer ce client</button></div></div>';
     return html;
   }
 
