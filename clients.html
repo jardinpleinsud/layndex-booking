@@ -245,7 +245,7 @@
   var companyId = null, equipiers = [];
   var phDevis = {}, chantiersPar = {}, heuresPar = {}, urlCache = {};
   var STATUT_CH = { scheduled: '📅 Programmé', in_progress: '🔧 En cours', completed: '✅ Terminé', cancelled: 'Annulé', pending_client_date: 'En attente de date' };
-  var STATUTS = { importe: 'Importé de Sinao', envoye: 'Mail envoyé', rempli: 'Formulaire rempli', transmis: '🏛️ Inscription en cours', active: '🏛️ ✓ Inscrit URSSAF', erreur: 'Erreur' };
+  var STATUTS = { prospect: '📋 À voir en RDV', importe: 'Importé de Sinao', envoye: 'Mail envoyé', rempli: 'Formulaire rempli', transmis: '🏛️ Inscription en cours', active: '🏛️ ✓ Inscrit URSSAF', erreur: 'Erreur' };
   var esc = function (s) { return s == null ? '' : String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
 
   function show(v) { $('v-login').classList.toggle('hidden', v !== 'login'); $('v-app').classList.toggle('hidden', v !== 'app'); $('logout').classList.toggle('hidden', v !== 'app'); }
