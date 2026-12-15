@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Votre devis — Bon pour accord</title>
+<style>
+  :root { --navy: #1a3a6b; --c: #F97316; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background: #fff5ee; color: #1e293b; }
+  header { background: var(--navy); color: #fff; padding: 20px 18px 64px; text-align: center; }
+  header img { height: 52px; background: #fff; border-radius: 12px; padding: 5px 10px; }
+  header h1 { font-size: 22px; margin: 12px 0 4px; }
+  header p { margin: 0; opacity: .85; font-size: 14px; }
+  main { max-width: 560px; margin: -44px auto 40px; padding: 0 12px; }
+  .card { background: #fff; border-radius: 18px; box-shadow: 0 6px 24px rgba(15,23,42,.08); padding: 20px; margin-bottom: 14px; }
+  h2 { font-size: 17px; margin: 0 0 10px; color: var(--navy); }
+  .ligne { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-top: 1px dashed #E2E8F0; font-size: 14px; }
+  .ligne:first-of-type { border-top: none; }
+  .total { display: flex; justify-content: space-between; font-weight: 800; font-size: 18px; color: var(--navy); margin-top: 10px; }
+  .reste { display: flex; justify-content: space-between; color: var(--c); font-weight: 700; margin-top: 4px; }
+  .pdf { display: block; text-align: center; padding: 13px; border-radius: 12px; border: 2px solid var(--navy); color: var(--navy); font-weight: 700; text-decoration: none; margin-top: 14px; }
+  label { display: block; font-size: 13px; font-weight: 600; margin: 12px 0 5px; }
+  input[type=text] { width: 100%; padding: 13px; border: 1.5px solid #CBD5E1; border-radius: 12px; font-size: 16px; }
+  .accord { display: flex; gap: 12px; align-items: flex-start; background: #F0FDF4; border: 2px solid #16A34A; border-radius: 14px; padding: 14px; margin-top: 6px; cursor: pointer; font-size: 15px; }
+  .accord input { width: 24px; height: 24px; flex: none; margin: 0; accent-color: #16A34A; }
+  .apercu { margin-top: 14px; padding: 14px; border: 1px dashed #94A3B8; border-radius: 12px; text-align: center; color: #475569; font-size: 13px; }
+  .apercu .sig { font-family: "Snell Roundhand", "Segoe Script", "Brush Script MT", cursive; font-size: 30px; color: #0c1f5a; min-height: 40px; }
+  button { width: 100%; margin-top: 16px; padding: 16px; border: none; border-radius: 14px; background: #16A34A; color: #fff; font-size: 17px; font-weight: 800; cursor: pointer; }
+  button:disabled { opacity: .5; }
+  .msg { margin-top: 12px; padding: 12px; border-radius: 10px; font-size: 14px; }
+  .ko { background: #FEF2F2; color: #991B1B; }
+  .signe { text-align: center; }
+  .signe .gros { font-size: 46px; }
+  .petit { font-size: 12px; color: #64748B; line-height: 1.6; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <img id="logo" class="hidden" alt="" />
+  <h1 id="h-titre">Votre devis</h1>
+  <p id="h-sous">Chargement…</p>
+</header>
+<main>
+  <div class="card" id="c-devis">
+    <h2 id="d-titre">Devis</h2>
+    <div id="d-lignes"></div>
+    <div class="total"><span>Total TTC</span><span id="d-total"></span></div>
+    <div class="reste hidden" id="d-reste-l"><span>Après avance immédiate (−50 %)</span><span id="d-reste"></span></div>
+    <a class="pdf hidden" id="d-pdf" target="_blank" rel="noopener">📄 Lire le devis complet (PDF)</a>
+  </div>
+
+  <div class="card hidden" id="c-signer">
+    <h2>✍️ Signer le devis</h2>
+    <label class="accord"><input type="checkbox" id="s-accord" /> <span><strong>Bon pour accord.</strong> J'ai lu le devis et je l'accepte.</span></label>
+    <label for="s-prenom">Prénom</label><input type="text" id="s-prenom" autocomplete="given-name" />
+    <label for="s-nom">Nom</label><input type="text" id="s-nom" autocomplete="family-name" />
+    <div class="apercu">Votre signature<div class="sig" id="s-apercu"></div><div id="s-date"></div></div>
+    <button id="s-go" disabled>J'accepte et je signe</button>
+    <div class="msg ko hidden" id="s-msg"></div>
+    <p class="petit">En signant, vous acceptez ce devis. La date, l'heure et votre adresse IP sont enregistrées
+      sur le devis signé, que vous recevez par e-mail.</p>
+  </div>
+
+  <div class="card signe hidden" id="c-ok">
+    <div class="gros">✅</div>
+    <h2>Devis signé — Bon pour accord</h2>
+    <p id="ok-txt"></p>
+    <a class="pdf" id="ok-pdf" target="_blank" rel="noopener">📄 Voir mon devis signé (PDF)</a>
+    <p class="petit">Une copie vous a été envoyée par e-mail. Nous revenons vers vous pour fixer la date de l'intervention.</p>
+  </div>
+</main>
+<script>
+(function () {
+  var FN = 'https://awlxtylhrrzolddvwmeu.supabase.co/functions/v1/devis-signature';
+  var ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF3bHh0eWxocnJ6b2xkZHZ3bWV1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODExOTc4MTUsImV4cCI6MjA5Njc3MzgxNX0.ZR7aZGHR1KSZz1S_AyL9OGDOzolJ1H8pqt44SDPWbS0';
+  var token = new URLSearchParams(location.search).get('t');
+  var $ = function (id) { return document.getElementById(id); };
+  var euro = function (v) { return Number(v).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €'; };
+  var auj = new Date().toLocaleDateString('fr-FR');
+
+  async function call(body) {
+    body.token = token;
+    var r = await fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: ANON, Authorization: 'Bearer ' + ANON }, body: JSON.stringify(body) });
+    return r.json().catch(function () { return { ok: false, message: 'Erreur réseau, réessayez.' }; });
+  }
+  function afficher(d) {
+    var e = d.entreprise || {};
+    if (e.primary) document.documentElement.style.setProperty('--navy', e.primary);
+    if (e.accent) document.documentElement.style.setProperty('--c', e.accent);
+    if (e.fond) document.body.style.background = e.fond;
+    if (e.logo) { $('logo').src = e.logo; $('logo').classList.remove('hidden'); }
+    document.title = 'Votre devis — ' + (e.nom || '');
+    $('h-titre').textContent = d.numero ? 'Devis ' + d.numero : 'Votre devis';
+    $('h-sous').textContent = (e.nom || '') + (d.client ? ' · pour ' + d.client : '');
+    $('d-titre').textContent = d.titre || 'Devis';
+    $('d-lignes').innerHTML = '';
+    (d.lignes || []).forEach(function (l) {
+      var div = document.createElement('div'); div.className = 'ligne';
+      var a = document.createElement('span'); a.textContent = l.designation || '';
+      var b = document.createElement('span'); b.textContent = l.quantite ? '× ' + String(l.quantite).replace('.', ',') : '';
+      div.appendChild(a); div.appendChild(b); $('d-lignes').appendChild(div);
+    });
+    if (d.total_ttc != null) {
+      $('d-total').textContent = euro(d.total_ttc);
+      $('d-reste').textContent = euro(Math.round(d.total_ttc * 50) / 100); $('d-reste-l').classList.remove('hidden');
+    }
+    if (d.pdf_url) { $('d-pdf').href = d.pdf_url; $('d-pdf').classList.remove('hidden'); }
+    if (d.signe) {
+      $('c-signer').classList.add('hidden'); $('c-ok').classList.remove('hidden');
+      var t = new Date(d.signe.at);
+      $('ok-txt').textContent = 'Signé par ' + d.signe.prenom + ' ' + d.signe.nom + ' le ' + t.toLocaleDateString('fr-FR') + ' à ' + t.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }).replace(':', 'h') + '.';
+      if (d.pdf_url) $('ok-pdf').href = d.pdf_url; else $('ok-pdf').classList.add('hidden');
+      $('d-pdf').classList.add('hidden');
+    } else {
+      $('c-signer').classList.remove('hidden');
+    }
+  }
+  function maj() {
+    var p = $('s-prenom').value.trim(), n = $('s-nom').value.trim();
+    $('s-apercu').textContent = (p + ' ' + n).trim();
+    $('s-date').textContent = (p || n) ? 'Bon pour accord · le ' + auj : '';
+    $('s-go').disabled = !($('s-accord').checked && p.length >= 2 && n.length >= 2);
+  }
+  ['s-prenom', 's-nom'].forEach(function (id) { $(id).oninput = maj; });
+  $('s-accord').onchange = maj;
+  $('s-go').onclick = async function () {
+    var b = this; b.disabled = true; b.textContent = 'Signature en cours…';
+    var r = await call({ action: 'signer', accord: $('s-accord').checked, prenom: $('s-prenom').value, nom: $('s-nom').value });
+    b.textContent = "J'accepte et je signe";
+    if (r.ok) { afficher(r); window.scrollTo(0, 0); return; }
+    $('s-msg').textContent = r.message || 'Erreur, réessayez.'; $('s-msg').classList.remove('hidden'); maj();
+  };
+  if (!token) { $('h-sous').textContent = 'Lien incomplet : ouvrez le lien reçu par e-mail.'; $('c-devis').classList.add('hidden'); return; }
+  call({ action: 'voir' }).then(function (r) {
+    if (!r.ok) { $('h-sous').textContent = r.message || 'Lien invalide.'; $('c-devis').classList.add('hidden'); return; }
+    afficher(r);
+  });
+})();
+</script>
+</body>
+</html>
