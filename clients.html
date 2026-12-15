@@ -352,7 +352,7 @@
     var LBL = { nouvelle: ['b-envoye', 'Nouvelle'], traitee: ['b-rempli', 'Traitée'], convertie: ['b-transmis', 'Devenue client'] };
     $('demandes').innerHTML = list.map(function (d) {
       var b = LBL[d.statut];
-      return '<div class="client"><div class="top" style="cursor:default"><div class="name">' + esc(d.nom) +
+      return '<div class="client"><div class="top" data-ouvrir="' + d.id + '" title="Ouvrir la fiche client"><div class="name" data-ouvrir="' + d.id + '">' + esc(d.nom) +
         '<div class="sub">' + [new Date(d.created_at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }), d.agence, d.service].filter(Boolean).map(esc).join(' · ') + '</div></div>' +
         '<span class="badge ' + b[0] + '">' + b[1] + '</span></div>' +
         '<div class="detail"><dl>' +
@@ -362,6 +362,8 @@
         '</dl><div class="actions">' +
         (d.statut !== 'convertie' ? '<button class="btn sm" data-convert="' + d.id + '">➕ Transformer en nouveau client</button>' : '') +
         (d.statut === 'nouvelle' ? '<button class="btn sm ghost" data-traite="' + d.id + '">✓ Marquer traitée</button>' : '') +
+        '<button class="btn sm ghost" data-ouvrir="' + d.id + '">📇 Fiche client</button>' +
+        '<button class="btn sm" style="background:#DC2626" data-suppr-dem="' + d.id + '">🗑️ Supprimer</button>' +
         '</div></div></div>';
     }).join('');
   }
@@ -382,6 +384,36 @@
     if (ds.traite) {
       await sb.from('demandes_devis').update({ statut: 'traitee' }).eq('id', ds.traite);
       loadDemandes();
+    }
+    // Ouvrir la fiche client de la demande (créée depuis la demande, ou même e-mail) ; sinon la créer.
+    if (ds.ouvrir) {
+      var dm = demandes.find(function (x) { return x.id === ds.ouvrir; });
+      var em = (dm.email || '').trim().toLowerCase();
+      var cli = rows.find(function (x) { return x.id === dm.inscription_id; }) ||
+        (em ? rows.find(function (x) { return (x.client_email || '').toLowerCase() === em; }) : null);
+      if (cli) {
+        open[cli.id] = true; $('q').value = ''; render();
+        var el = document.querySelector('.client[data-id="' + cli.id + '"]');
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else {
+        var bt = document.querySelector('[data-convert="' + dm.id + '"]');
+        if (bt) bt.click();
+      }
+    }
+    // Suppression d'une demande : 1er clic = confirmation dans la page, 2e clic = suppression.
+    if (ds.supprDem) {
+      var b = e.target;
+      if (b.dataset.arme !== '1') {
+        b.dataset.arme = '1';
+        b.textContent = '⚠️ Confirmer la suppression ?';
+        setTimeout(function () { if (b.isConnected && b.dataset.arme === '1') { b.dataset.arme = ''; b.textContent = '🗑️ Supprimer'; } }, 5000);
+        return;
+      }
+      b.disabled = true;
+      var rr = await sb.from('demandes_devis').delete().eq('id', ds.supprDem);
+      if (rr.error) { b.disabled = false; alert(rr.error.message); return; }
+      demandes = demandes.filter(function (x) { return x.id !== ds.supprDem; });
+      renderDemandes();
     }
   });
   $('refresh').onclick = load;
@@ -412,7 +444,7 @@
         '<div class="sub">' + (c.client_email ? esc(c.client_email) : '⚠️ pas d\'e-mail') + (c.client_phone ? ' · ' + esc(c.client_phone) : '') + '</div></div>' +
         '<span class="badge b-' + c.statut + '">' + STATUTS[c.statut] + '</span></div>' + d + '</div>';
     }).join('');
-    [].forEach.call(document.querySelectorAll('.client .top'), function (t) {
+    [].forEach.call($('list').querySelectorAll('.client .top'), function (t) {
       t.onclick = function () { var id = t.parentNode.dataset.id; open[id] = !open[id]; render(); };
     });
     [].forEach.call(document.querySelectorAll('[data-act]'), function (b) { b.onclick = action; });
