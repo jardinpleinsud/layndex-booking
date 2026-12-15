@@ -26,7 +26,8 @@
   .accord { display: flex; gap: 12px; align-items: flex-start; background: #F0FDF4; border: 2px solid #16A34A; border-radius: 14px; padding: 14px; margin-top: 6px; cursor: pointer; font-size: 15px; }
   .accord input { width: 24px; height: 24px; flex: none; margin: 0; accent-color: #16A34A; }
   .apercu { margin-top: 14px; padding: 14px; border: 1px dashed #94A3B8; border-radius: 12px; text-align: center; color: #475569; font-size: 13px; }
-  .apercu .sig { font-family: "Snell Roundhand", "Segoe Script", "Brush Script MT", cursive; font-size: 30px; color: #0c1f5a; min-height: 40px; }
+  @font-face { font-family: "Signature"; src: url("fonts/GreatVibes-Regular.ttf") format("truetype"); font-display: swap; }
+  .apercu .sig { font-family: "Signature", "Snell Roundhand", "Segoe Script", cursive; font-size: 34px; color: #0c1f5a; min-height: 40px; }
   button { width: 100%; margin-top: 16px; padding: 16px; border: none; border-radius: 14px; background: #16A34A; color: #fff; font-size: 17px; font-weight: 800; cursor: pointer; }
   button:disabled { opacity: .5; }
   .msg { margin-top: 12px; padding: 12px; border-radius: 10px; font-size: 14px; }
