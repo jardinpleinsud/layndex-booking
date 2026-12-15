@@ -102,6 +102,13 @@
     <!-- Demandes de devis du site -->
     <div class="card">
       <h2>📩 Demandes de devis <span id="d-count" class="badge b-envoye hidden"></span></h2>
+      <div id="d-lien" class="hidden" style="background:#fff5ee;border:1.5px dashed #F97316;border-radius:12px;padding:10px 12px;margin:0 0 12px">
+        <div class="sub" style="margin:0 0 6px;font-weight:600">🔗 Lien de la page de demande de devis (pub, réseaux, site…)</div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <input id="d-url" readonly value="https://jardinpleinsud.github.io/layndex-booking/devis-aes.html" style="flex:1;font-size:14px" onclick="this.select()" />
+          <button class="btn sm" id="d-copy" type="button">📋 Copier</button>
+        </div>
+      </div>
       <label class="sub" style="display:flex;gap:8px;align-items:center;font-weight:500;margin:0 0 10px;"><input type="checkbox" id="d-all" style="width:auto"> Afficher aussi les demandes traitées</label>
       <div id="demandes">Chargement…</div>
     </div>
@@ -234,6 +241,8 @@
     if (p.error || !p.data || p.data.role !== 'admin') { await sb.auth.signOut(); say($('l-msg'), 'Compte non administrateur.', false); $('l-msg').classList.remove('hidden'); return show('login'); }
     var co = p.data.companies || {};
     $('co-name').textContent = co.name || 'Layndex';
+    // Lien de la page de demande de devis : uniquement pour AES SAP (la page est à ses couleurs).
+    if (p.data.company_id === 'fefc48d3-d651-4e7b-943c-0c3eb2121906') $('d-lien').classList.remove('hidden');
     document.title = (co.name || 'Layndex') + ' — Nouveaux clients';
     if (co.logo_url) { $('logo').src = co.logo_url; $('logo').classList.remove('hidden'); }
     var root = document.documentElement.style;
@@ -328,6 +337,11 @@
     }
   });
   $('refresh').onclick = load;
+  $('d-copy').onclick = async function () {
+    var b = this, u = $('d-url');
+    try { await navigator.clipboard.writeText(u.value); } catch (e) { u.select(); document.execCommand('copy'); }
+    b.textContent = '✅ Copié'; setTimeout(function () { b.textContent = '📋 Copier'; }, 1800);
+  };
   $('import-sinao').onclick = async function () {
     var b = this, m = $('import-msg');
     b.disabled = true; b.textContent = '⏳ Import en cours…';
