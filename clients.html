@@ -369,11 +369,25 @@
     });
     [].forEach.call(document.querySelectorAll('[data-act]'), function (b) { b.onclick = action; });
     [].forEach.call(document.querySelectorAll('[data-suppr]'), function (b) {
+      // Confirmation dans la page (pas de fenêtre du navigateur) : 1er clic = demande, 2e clic = suppression.
       b.onclick = async function () {
-        if (!confirm('Supprimer ' + b.dataset.nom + ' ?\n\nLa fiche, ses devis enregistrés et ses photos seront supprimés de Layndex. Action définitive.\nLe planning et Sinao ne sont pas touchés.')) return;
+        if (b.dataset.arme !== '1') {
+          b.dataset.arme = '1';
+          b.textContent = '⚠️ Confirmer : supprimer définitivement ' + b.dataset.nom + ' ?';
+          var annule = document.createElement('button');
+          annule.className = 'btn sm ghost'; annule.style.marginRight = '8px'; annule.textContent = 'Annuler';
+          annule.onclick = function () { b.dataset.arme = ''; b.textContent = '🗑️ Supprimer ce client'; annule.remove(); };
+          b.parentNode.insertBefore(annule, b);
+          var info = document.createElement('div');
+          info.className = 'sub'; info.style.cssText = 'margin:8px 0 0;text-align:right';
+          info.textContent = 'La fiche, ses devis enregistrés et ses photos seront supprimés de Layndex. Le planning et Sinao ne sont pas touchés.';
+          b.parentNode.appendChild(info);
+          annule.addEventListener('click', function () { info.remove(); });
+          return;
+        }
         b.disabled = true; b.textContent = '⏳ Suppression…';
         var r = await call({ action: 'delete', id: b.dataset.suppr });
-        if (r.ok) { await load(); } else { b.disabled = false; b.textContent = '🗑️ Supprimer ce client'; alert(r.message || 'Erreur'); }
+        if (r.ok) { await load(); } else { b.disabled = false; b.dataset.arme = ''; b.textContent = '🗑️ Supprimer ce client'; alert(r.message || 'Erreur'); }
       };
     });
   }
