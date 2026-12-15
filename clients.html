@@ -204,7 +204,12 @@
           <div class="big"><span>Reste à payer par le client</span><span class="t-reste">0,00 €</span></div>
         </div>
       </div>
-      <div class="ph-avant" id="ph-modal"><label class="btn sm ghost" style="margin:0">📸 Ajouter des photos avant<input type="file" accept="image/*" multiple class="hidden"></label>
+      <div id="m-cible-bloc" class="hidden"><label for="m-cible">Intervention pour le devis</label><select id="m-cible"></select></div>
+    </div>
+    <div class="devis">
+      <h3>📸 Photos avant</h3>
+      <label class="sub hidden" id="m-libres-l" style="display:flex;gap:8px;align-items:center;font-weight:500;margin:0 0 8px"><input type="checkbox" id="m-libres" checked style="width:auto"> <span id="m-libres-t"></span></label>
+      <div class="ph-avant" id="ph-modal" style="margin-top:0"><label class="btn sm ghost" style="margin:0">📸 Ajouter des photos avant<input type="file" accept="image/*" multiple class="hidden"></label>
         <span class="sub ph-n"></span><div class="thumbs"></div></div>
     </div>
     <div class="devis">
@@ -780,7 +785,9 @@
   var modalId = null;
   $('m-avec-devis').onchange = function () {
     $('devis-modal').querySelector('.sinao-bloc').style.display = this.checked ? '' : 'none';
+    $('m-cible-bloc').classList.toggle('hidden', this.checked || !$('m-cible').options.length);
   };
+  var libresModal = 0;
   var choix = [], modeProg = null;
   function renderJard() {
     var max = Math.min(10, equipiers.length);
@@ -814,6 +821,17 @@
     $('m-nbj').innerHTML = Array.from({ length: max + 1 }, function (_, k) { return '<option value="' + k + '">' + (k === 0 ? '0 — à assigner plus tard' : k) + '</option>'; }).join('');
     $('m-nbj').value = max ? '1' : '0'; choix = []; renderJard();
     bModal.reset(); phModal.reset();
+    var attente = (histos[id] || []).filter(function (x) { return !x.chantier_id && !x.prochaine_date && (x.numero || x.pdf_path); });
+    var defaut = attente.find(function (x) { return x.signe_at; }) || attente[0];
+    $('m-cible').innerHTML = attente.map(function (x) {
+      return '<option value="' + x.id + '"' + (defaut && defaut.id === x.id ? ' selected' : '') + '>' + esc(x.numero ? 'Devis ' + x.numero : (x.titre || 'Devis')) + ' · ' + fmtDate(x.created_at) + (x.signe_at ? ' · ✍️ signé' : '') + '</option>';
+    }).join('') + (attente.length ? '<option value="">Sans devis</option>' : '');
+    $('m-avec-devis').checked = true; $('m-avec-devis').onchange.call($('m-avec-devis'));
+    libresModal = 0; $('m-libres-l').classList.add('hidden'); $('m-libres').checked = true;
+    sb.from('client_photos').select('id', { count: 'exact', head: true }).eq('inscription_id', id).is('devis_id', null).then(function (r) {
+      libresModal = r.count || 0;
+      if (libresModal) { $('m-libres-t').textContent = 'Joindre les ' + libresModal + ' photo(s) déjà prises chez ce client'; $('m-libres-l').classList.remove('hidden'); $('m-libres-l').style.display = 'flex'; }
+    });
     $('modal').classList.remove('hidden');
     document.body.style.overflow = 'hidden';
   }
@@ -837,20 +855,22 @@
       if (!$('m-date').value) { say(m, 'Choisissez une date.', false); m.classList.remove('hidden'); return; }
       b.disabled = true; b.textContent = 'Programmation…';
       r = await call({ action: 'programmer', devis_id: modeProg.id, prochaine_date: $('m-date').value, heure: $('m-heure').value,
-        duree_jours: $('m-duree').value, jardiniers: jardiniers, message: $('m-message').value });
+        duree_jours: $('m-duree').value, jardiniers: jardiniers, message: $('m-message').value, photos_libres: libresModal > 0 && $('m-libres').checked });
     } else {
       var avecDevis = $('m-avec-devis').checked && bModal.actif();
       var lignesM = avecDevis ? bModal.lignes() : [];
       if (!lignesM.length && !$('m-date').value) { say(m, 'Ajoutez un devis ou une date.', false); m.classList.remove('hidden'); return; }
       b.disabled = true; b.textContent = 'Envoi…';
       r = await call({ action: 'nouveau_devis', id: modalId, sinao_lignes: lignesM, devis_titre: bModal.titre(), jardiniers: jardiniers,
-        prochaine_date: $('m-date').value, heure: $('m-heure').value, duree_jours: $('m-duree').value, message: $('m-message').value });
-      var files = phModal.files();
-      if (r.devis_id && files.length) {
-        b.textContent = '⏳ Photos 0/' + files.length + '…';
-        var p = await envoyerPhotos(modalId, r.devis_id, files, function (f, n) { b.textContent = '⏳ Photos ' + f + '/' + n + '…'; });
-        r.message = (r.message || '') + ' · 📸 ' + p.ok + ' photo(s) avant jointe(s)' + (p.erreurs ? ' (' + p.erreurs + ' en échec)' : '') + '.';
-      }
+        prochaine_date: $('m-date').value, heure: $('m-heure').value, duree_jours: $('m-duree').value, message: $('m-message').value,
+        devis_cible: !lignesM.length && $('m-cible').value ? $('m-cible').value : undefined,
+        photos_libres: libresModal > 0 && $('m-libres').checked });
+    }
+    var files = phModal.files();
+    if (r.devis_id && files.length) {
+      b.textContent = '⏳ Photos 0/' + files.length + '…';
+      var p = await envoyerPhotos(modalId, r.devis_id, files, function (f, n) { b.textContent = '⏳ Photos ' + f + '/' + n + '…'; });
+      r.message = (r.message || '') + ' · 📸 ' + p.ok + ' photo(s) avant jointe(s)' + (p.erreurs ? ' (' + p.erreurs + ' en échec)' : '') + '.';
     }
     b.disabled = false; b.textContent = lib;
     say(m, r.message || (r.ok ? 'Envoyé.' : 'Erreur'), r.ok); m.classList.remove('hidden');
