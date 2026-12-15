@@ -453,6 +453,12 @@
     var ch = x.chantier_id ? chantiersPar[x.chantier_id] : null;
     var h = '<div class="interv"><div><strong>' + (x.numero ? 'Devis ' + esc(x.numero) : esc(x.titre || 'Intervention')) + '</strong> · ' + fmtDate(x.created_at) +
       (x.total_ttc != null ? ' · ' + euro(x.total_ttc * 100) + ' TTC' : '') + '</div>';
+    if (x.signe_at) {
+      h += '<div style="color:#15803D;font-weight:700">✍️ Signé (Bon pour accord) par ' + esc((x.signe_prenom || '') + ' ' + (x.signe_nom || '')) + ' le ' + fmtDate(x.signe_at) +
+        ' · <a href="#" data-pdfsigne="' + x.id + '">📄 Devis signé</a></div>';
+    } else if (x.pdf_path) {
+      h += '<div class="sub">⏳ En attente de signature du client · <a href="#" data-lien-sign="' + x.acces_token + '">🔗 Copier le lien de signature</a></div>';
+    }
     if (ch) {
       h += '<div>📅 ' + fmtDate(ch.scheduled_date) + (ch.start_time ? ' à ' + hm(ch.start_time) : '') +
         ' · 👷 ' + esc((ch.teams && ch.teams.name) || 'jardiniers à assigner') + ' · ' + (STATUT_CH[ch.status] || ch.status) + '</div>';
@@ -486,6 +492,19 @@
     }
     imgs.forEach(function (i) { if (urlCache[i.dataset.path]) i.src = urlCache[i.dataset.path]; });
   }
+  document.addEventListener('click', async function (e) {
+    var t = e.target;
+    if (t.dataset && t.dataset.lienSign) {
+      e.preventDefault();
+      await navigator.clipboard.writeText('https://jardinpleinsud.github.io/layndex-booking/devis-signer.html?t=' + t.dataset.lienSign);
+      t.textContent = '✓ Lien copié';
+    } else if (t.dataset && t.dataset.pdfsigne) {
+      e.preventDefault();
+      var fen = window.open('', '_blank');
+      var r = await call({ action: 'pdf_devis', devis_id: t.dataset.pdfsigne });
+      if (r.ok && r.url) { if (fen) fen.location = r.url; else location.href = r.url; } else { if (fen) fen.close(); alert(r.message || 'PDF introuvable.'); }
+    }
+  });
   // Visionneuse : flèches / glisser, téléchargement.
   var vue = { liste: [], i: 0 };
   async function montrer() {
