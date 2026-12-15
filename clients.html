@@ -203,7 +203,7 @@
   var rows = [];
   var histos = {};
   var open = {};
-  var STATUTS = { importe: 'Importé de Sinao', envoye: 'Mail envoyé', rempli: 'Formulaire rempli', transmis: 'Transmis URSSAF', active: 'Compte URSSAF actif', erreur: 'Erreur' };
+  var STATUTS = { importe: 'Importé de Sinao', envoye: 'Mail envoyé', rempli: 'Formulaire rempli', transmis: '🏛️ Inscription en cours', active: '🏛️ ✓ Inscrit URSSAF', erreur: 'Erreur' };
   var esc = function (s) { return s == null ? '' : String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
 
   function show(v) { $('v-login').classList.toggle('hidden', v !== 'login'); $('v-app').classList.toggle('hidden', v !== 'app'); $('logout').classList.toggle('hidden', v !== 'app'); }
@@ -332,8 +332,10 @@
     var b = this, m = $('import-msg');
     b.disabled = true; b.textContent = '⏳ Import en cours…';
     var r = await call({ action: 'import_sinao' });
+    var u = null;
+    if (r.ok) { b.textContent = '⏳ Vérification des inscrits URSSAF…'; u = await call({ action: 'sync_urssaf_sinao' }); }
     b.disabled = false; b.textContent = '⬇️ Importer mes clients Sinao';
-    say(m, r.message || (r.ok ? 'Import terminé.' : 'Erreur'), r.ok); m.classList.remove('hidden');
+    say(m, (r.message || (r.ok ? 'Import terminé.' : 'Erreur')) + (u && u.message ? ' — 🏛️ ' + u.message : ''), r.ok); m.classList.remove('hidden');
     if (r.ok) await load();
   };
   $('q').oninput = render;
