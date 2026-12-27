@@ -4,6 +4,18 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Demande de devis gratuit — AES SAP · Jard'Impeccable</title>
+<!-- Meta Pixel (AES Landing) -->
+<script>
+!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
+n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script',
+'https://connect.facebook.net/en_US/fbevents.js');
+fbq('init','1335852821989132');
+fbq('track','PageView');
+</script>
+<noscript><img height="1" width="1" style="display:none" src="https://www.facebook.com/tr?id=1335852821989132&ev=PageView&noscript=1"/></noscript>
+<!-- End Meta Pixel -->
 <meta name="description" content="Entretien de jardin à domicile : 240 € la journée de jardinier, évacuation des végétaux comprise, après avance immédiate de crédit d'impôt." />
 <link rel="icon" href="https://aes-sap.com/logo.png" />
 <style>
@@ -148,6 +160,7 @@
       var r = await fetch(URL_FN, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) });
       var j = await r.json().catch(function () { return {}; });
       if (!r.ok || j.ok === false) throw new Error(j.message || 'Erreur');
+      if (window.fbq) { fbq('track', 'Lead'); fbq('trackCustom', 'Prospect'); }
       document.getElementById('form-card').classList.add('hidden');
       document.getElementById('merci').classList.remove('hidden');
       window.scrollTo(0, 0);
