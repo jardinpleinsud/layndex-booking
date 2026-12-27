@@ -43,6 +43,16 @@
   .done h2 { font-size: 20px; color: var(--navy); text-transform: none; letter-spacing: 0; margin: 12px 0 10px; }
   .done p { font-size: 15px; line-height: 1.7; color: #334155; }
   .lock { font-size: 12px; color: #64748B; text-align: center; margin-top: 12px; line-height: 1.5; }
+  .field-msg { font-size: 12px; margin-top: 5px; line-height: 1.4; }
+  .field-msg.ok { color: #16A34A; font-weight: 600; }
+  .field-msg.ko { color: #B91C1C; font-weight: 600; }
+  input.ok { border-color: #16A34A !important; }
+  input.ko { border-color: #EF4444 !important; }
+  .urssaf-next { background: #F0FDF4; border: 1.5px solid #BBF7D0; border-radius: 12px; padding: 16px; margin-top: 20px; text-align: left; }
+  .urssaf-next p { font-size: 14px; color: #166534; line-height: 1.6; }
+  .urssaf-next .btn { margin-top: 12px; background: #16A34A; }
+  .urssaf-next .hint2 { font-size: 13px; color: #334155; margin-top: 12px; }
+  .urssaf-next a { color: #0369A1; }
   .hidden { display: none !important; }
 </style>
 </head>
@@ -61,6 +71,13 @@
     <div class="big">✅</div>
     <h2>Merci !</h2>
     <p id="done-msg"></p>
+    <div class="urssaf-next">
+      <p>📩 <strong>Dernière étape — activez votre compte :</strong><br />
+        L'URSSAF va vous envoyer un e-mail pour activer votre compte « Avance immédiate ».
+        Cliquez sur le lien dans cet e-mail (pensez à vérifier vos spams / courriers indésirables).</p>
+      <a class="btn" href="https://www.particulier.urssaf.fr/" target="_blank" rel="noopener">Activer mon compte URSSAF</a>
+      <p class="hint2">E-mail pas reçu ? <a href="https://www.particulier.urssaf.fr/#/lien-activation-compte" target="_blank" rel="noopener">Demandez un nouveau lien d'activation</a>.</p>
+    </div>
   </div>
 
   <form id="f" class="hidden" novalidate>
@@ -293,6 +310,61 @@
 
   function showDone(msg) { $('f').classList.add('hidden'); $('done-msg').textContent = msg; $('done').classList.remove('hidden'); window.scrollTo(0, 0); }
 
+  // ─── Validation en direct (anti-erreur) ──────────────────────────────
+  function vmsgNode(input) {
+    var id = '_vmsg_' + input.id, ex = document.getElementById(id);
+    if (ex) return ex;
+    var d = document.createElement('div'); d.className = 'field-msg hidden'; d.id = id;
+    input.parentNode.insertBefore(d, input.nextSibling);
+    return d;
+  }
+  function setValid(input, ok, text) {
+    var d = vmsgNode(input);
+    input.classList.remove('ok', 'ko'); d.classList.remove('ok', 'ko');
+    if (ok === null || !text) { d.classList.add('hidden'); return; }
+    input.classList.add(ok ? 'ok' : 'ko');
+    d.classList.add(ok ? 'ok' : 'ko'); d.innerHTML = text; d.classList.remove('hidden');
+  }
+  function ibanValide(v) {
+    v = v.replace(/\s/g, '').toUpperCase();
+    if (!/^[A-Z]{2}[0-9]{2}[A-Z0-9]+$/.test(v) || v.length < 15 || v.length > 34) return false;
+    if (v.slice(0, 2) === 'FR' && v.length !== 27) return false;
+    var r = (v.slice(4) + v.slice(0, 4)).replace(/[A-Z]/g, function (ch) { return ch.charCodeAt(0) - 55; }), rem = 0;
+    for (var i = 0; i < r.length; i++) rem = (rem * 10 + (r.charCodeAt(i) - 48)) % 97;
+    return rem === 1;
+  }
+  var bicOk = function (v) { return /^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(v.trim().toUpperCase()); };
+  var telOk = function (v) { return /^(0|\+33)[67][0-9]{8}$/.test(v.replace(/[\s.\-]/g, '')); };
+  var emailOk = function (v) { return /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(v.trim()); };
+  var TYPO = { 'gmail.con': 'gmail.com', 'gmail.co': 'gmail.com', 'gmai.com': 'gmail.com', 'gmial.com': 'gmail.com', 'gmil.com': 'gmail.com', 'hotmail.con': 'hotmail.com', 'hotmai.com': 'hotmail.com', 'hotmail.co': 'hotmail.com', 'orange.f': 'orange.fr', 'wanadoo.f': 'wanadoo.fr', 'free.f': 'free.fr', 'yahoo.con': 'yahoo.com', 'yaho.fr': 'yahoo.fr', 'outlook.con': 'outlook.com', 'laposte.ne': 'laposte.net', 'sfr.f': 'sfr.fr' };
+
+  $('iban').addEventListener('blur', function () {
+    var raw = this.value.replace(/\s/g, '').toUpperCase();
+    if (!raw) { setValid(this, null); return; }
+    this.value = raw.replace(/(.{4})/g, '$1 ').trim();
+    setValid(this, ibanValide(raw), ibanValide(raw) ? '✓ IBAN valide' : 'IBAN incorrect — recopiez-le exactement depuis votre RIB.');
+  });
+  $('bic').addEventListener('blur', function () {
+    var v = this.value.trim().toUpperCase(); this.value = v;
+    if (!v) { setValid(this, null); return; }
+    setValid(this, bicOk(v), bicOk(v) ? '✓ BIC valide' : 'BIC incorrect — 8 ou 11 caractères, sur votre RIB.');
+  });
+  $('email').addEventListener('blur', function () {
+    var v = this.value.trim(); if (!v) { setValid(this, null); return; }
+    var dom = (v.split('@')[1] || '').toLowerCase();
+    if (!emailOk(v)) { setValid(this, false, 'E-mail invalide (ex. prenom@gmail.com).'); return; }
+    if (TYPO[dom]) { setValid(this, false, 'Vouliez-vous dire <strong>' + esc(v.split('@')[0] + '@' + TYPO[dom]) + '</strong> ? Corrigez si besoin.'); return; }
+    setValid(this, true, '✓');
+  });
+  $('telephone').addEventListener('blur', function () {
+    var v = this.value.trim(); if (!v) { setValid(this, null); return; }
+    setValid(this, telOk(v), telOk(v) ? '✓' : 'Doit être un portable (06 ou 07).');
+  });
+  ['nom_naissance', 'prenoms', 'titulaire'].forEach(function (id) {
+    $(id).addEventListener('blur', function () { setValid(this, this.value.trim() ? true : null, this.value.trim() ? '✓' : ''); });
+  });
+  $('date_naissance').addEventListener('change', function () { setValid(this, this.value ? true : null, this.value ? '✓' : ''); });
+
   $('f').onsubmit = function (e) {
     e.preventDefault();
     var errs = [];
@@ -304,9 +376,11 @@
     if (pays === '99100' && !state.communeNaiss) errs.push('Choisissez votre commune de naissance dans la liste.');
     if (pays === 'AUTRE' && !$('pays_autre').value.trim()) errs.push('Indiquez votre pays de naissance.');
     if (!state.adresse) errs.push('Choisissez votre adresse dans la liste proposée.');
-    if (!/^(0|\+33)[67]\d{8}$/.test($('telephone').value.replace(/[\s.\-]/g, ''))) errs.push('Le téléphone doit être un portable (06 ou 07).');
-    if (!$('iban').value.trim()) errs.push('IBAN manquant.');
-    if (!$('bic').value.trim()) errs.push('BIC manquant.');
+    if (!emailOk($('email').value)) errs.push('E-mail invalide (ex. prenom@gmail.com).');
+    if (!telOk($('telephone').value)) errs.push('Le téléphone doit être un portable (06 ou 07).');
+    if (!ibanValide($('iban').value)) errs.push('IBAN incorrect — recopiez-le exactement depuis votre RIB.');
+    if (!bicOk($('bic').value)) errs.push('BIC incorrect (8 ou 11 caractères, sur votre RIB).');
+    if (!$('titulaire').value.trim()) errs.push('Titulaire du compte manquant.');
     if (errs.length) return showErrors(errs);
 
     var form = {
@@ -319,7 +393,7 @@
       commune_naissance_libelle: state.communeNaiss ? state.communeNaiss.nom : '',
       telephone_portable: $('telephone').value, email: $('email').value,
       complement: $('complement').value,
-      iban: $('iban').value, bic: $('bic').value, titulaire: $('titulaire').value
+      iban: $('iban').value.replace(/\s/g, '').toUpperCase(), bic: $('bic').value.trim().toUpperCase(), titulaire: $('titulaire').value.trim()
     };
     var a = decomposeAdresse(state.adresse);
     for (var k in a) form[k] = a[k];
