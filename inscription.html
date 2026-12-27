@@ -97,7 +97,7 @@
       <select id="pays"></select>
       <div id="bloc-commune-naiss">
         <label for="commune_naiss">Commune de naissance <span class="req">*</span></label>
-        <div class="ac"><input id="commune_naiss" placeholder="Tapez le nom de la commune…" autocomplete="off" /><ul class="hidden"></ul></div>
+        <div class="ac"><input id="commune_naiss" placeholder="Nom de la commune ou code postal…" autocomplete="off" /><ul class="hidden"></ul></div>
         <div id="commune_naiss_ok" class="ok-pick hidden"></div>
         <div class="hint">Choisissez dans la liste. Né(e) à Paris, Lyon ou Marseille : choisissez l'arrondissement.</div>
       </div>
@@ -242,9 +242,13 @@
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
 
   autocomplete($('commune_naiss'), function (q) {
-    return fetch('https://geo.api.gouv.fr/communes?nom=' + encodeURIComponent(q) +
-      '&type=commune-actuelle,arrondissement-municipal&fields=nom,code,codeDepartement&boost=population&limit=8')
-      .then(function (r) { return r.json(); });
+    q = q.trim();
+    var url = /^\d{5}$/.test(q)
+      ? 'https://geo.api.gouv.fr/communes?codePostal=' + encodeURIComponent(q) +
+        '&type=commune-actuelle,arrondissement-municipal&fields=nom,code,codeDepartement&boost=population&limit=30'
+      : 'https://geo.api.gouv.fr/communes?nom=' + encodeURIComponent(q) +
+        '&type=commune-actuelle,arrondissement-municipal&fields=nom,code,codeDepartement&boost=population&limit=8';
+    return fetch(url).then(function (r) { return r.json(); });
   }, function (c) { return esc(c.nom) + ' <small>(' + esc(c.codeDepartement || c.code.slice(0, 2)) + ')</small>'; },
   function (c) {
     state.communeNaiss = c;
