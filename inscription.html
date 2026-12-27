@@ -411,8 +411,12 @@
     });
   };
 
+  var AIDE = '<div style="margin-top:10px;padding-top:10px;border-top:1px solid #FECACA;font-size:13px;line-height:1.5;">' +
+    '📞 Un souci ou un doute&nbsp;? Appelez-nous au ' +
+    '<a href="tel:+33617423561" style="color:#B91C1C;font-weight:800;white-space:nowrap;">06&nbsp;17&nbsp;42&nbsp;35&nbsp;61</a>' +
+    ' (de 8h à 17h). Nous corrigeons le formulaire avec vous.</div>';
   function showErrors(list) {
-    $('errors').innerHTML = list.map(function (x) { return '• ' + esc(x); }).join('<br>');
+    $('errors').innerHTML = list.map(function (x) { return '• ' + esc(x); }).join('<br>') + AIDE;
     $('errors').classList.remove('hidden');
     $('errors').scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
