@@ -11,6 +11,7 @@
   body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; background: #fff5ee; color: #1e293b; }
   header { background: var(--navy); color: #fff; padding: 20px 18px 64px; text-align: center; }
   header img { height: 52px; background: #fff; border-radius: 12px; padding: 5px 10px; }
+  header img.haut { height: 140px; border-radius: 18px; padding: 10px 16px; } /* logo en hauteur */
   header h1 { font-size: 22px; margin: 12px 0 4px; }
   header p { margin: 0; opacity: .85; font-size: 14px; }
   main { max-width: 560px; margin: -44px auto 40px; padding: 0 12px; }
@@ -92,7 +93,7 @@
     if (e.primary) document.documentElement.style.setProperty('--navy', e.primary);
     if (e.accent) document.documentElement.style.setProperty('--c', e.accent);
     if (e.fond) document.body.style.background = e.fond;
-    if (e.logo) { $('logo').src = e.logo; $('logo').classList.remove('hidden'); }
+    if (e.logo) { $('logo').onload = function () { this.classList.toggle('haut', this.naturalHeight > this.naturalWidth); }; $('logo').src = e.logo; $('logo').classList.remove('hidden'); }
     document.title = 'Votre devis — ' + (e.nom || '');
     $('h-titre').textContent = d.numero ? 'Devis ' + d.numero : 'Votre devis';
     $('h-sous').textContent = (e.nom || '') + (d.client ? ' · pour ' + d.client : '');

@@ -29,6 +29,7 @@
         line-height: 54px; font-size: 26px; margin: 0 auto 10px;
       }
       .header-logo { max-height: 60px; max-width: 190px; object-fit: contain; display: block; margin: 0 auto; }
+      .header-logo.haut { max-height: 140px; } /* logo en hauteur */
       .header-logo-box { background: #fff; border-radius: 16px; padding: 10px 16px; display: inline-block; margin: 0 auto 10px; box-shadow: 0 3px 10px rgba(0,0,0,0.10); }
 
       .offre {
@@ -436,7 +437,7 @@
           document.getElementById('header-badge').textContent = 'Votre prochaine visite';
           if (data.logo_url) {
             document.getElementById('header-logo').innerHTML =
-              `<div class="header-logo-box"><img class="header-logo" src="${data.logo_url}" alt="${data.company_name || ''}" onerror="this.parentNode.outerHTML='<div class=\\'header-icon\\'>🌿</div>'" /></div>`;
+              `<div class="header-logo-box"><img class="header-logo" onload="this.classList.toggle('haut', this.naturalHeight > this.naturalWidth)" src="${data.logo_url}" alt="${data.company_name || ''}" onerror="this.parentNode.outerHTML='<div class=\\'header-icon\\'>🌿</div>'" /></div>`;
           }
           // AES : écran d'accueil (date OU devis). Autres : calendrier direct.
           if (DATA.is_aes) renderHome(); else openCalendar();

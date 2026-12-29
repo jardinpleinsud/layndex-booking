@@ -61,6 +61,8 @@
       <div class="icon">🙏</div>
       <h2 id="success-title">Merci pour votre avis !</h2>
       <p id="success-text"></p>
+      <button class="submit-btn" id="suite-btn" type="button" style="display:none;width:100%;margin:22px 0 0;"></button>
+      <p id="suite-err" style="display:none;color:#991B1B;font-size:14px;margin-top:12px;"></p>
     </div>
   </div>
 
@@ -80,6 +82,18 @@
     document.getElementById('loading').style.display = 'none';
     var f = document.getElementById('fatal'); f.textContent = msg; f.style.display = 'block';
   }
+  // Couleurs de l'entreprise (AES) ; sans thème, la page garde ses couleurs d'origine
+  function setTheme(t){
+    if (!t) return;
+    var ok = function(c){ return /^#[0-9a-f]{3,8}$/i.test(c || ''); };
+    if (!ok(t.primary) || !ok(t.accent) || !ok(t.light)) return;
+    var st = document.createElement('style');
+    st.textContent = 'body{background:' + t.light + ';color:' + t.primary + '}.header{background:' + t.primary + '}.header .subtitle{color:rgba(255,255,255,.85)}' +
+      '.header img{max-height:none;height:150px;max-width:220px;background:#fff;border-radius:18px;padding:10px 16px;box-shadow:0 6px 18px rgba(0,0,0,.18)}' +
+      '.card-title,.emp-name,.success-box h2{color:' + t.primary + '}.section-label{color:#C2410C}' +
+      '.submit-btn{background:' + t.accent + ';box-shadow:0 6px 18px rgba(0,0,0,.16)}';
+    document.head.appendChild(st);
+  }
   function setHeader(name, logo){
     if (logo) document.getElementById('logo').innerHTML = '<img src="' + esc(logo) + '" alt="">';
     else document.getElementById('logo').innerHTML = '<div style="font-size:24px;">🌿</div>';
@@ -95,8 +109,9 @@
         if (!data) { showFatal('Avis introuvable.'); return; }
         if (data.error) { showFatal(data.error); return; }
         if (data.already_submitted) {
-          setHeader(data.company_name, null);
-          showThankYou('Votre avis a déjà été enregistré.<br/>Toute l\'équipe vous remercie.');
+          setTheme(data.theme);
+          setHeader(data.company_name, data.logo_url || null);
+          showSuite(data);
           return;
         }
         init(data);
@@ -112,7 +127,41 @@
     window.scrollTo(0,0);
   }
 
+  // Après la note : avis Google (4★ et plus) ou nouvelle date
+  function showSuite(data){
+    var btn = document.getElementById('suite-btn'), titre = document.getElementById('success-title');
+    btn.style.display = 'none';
+    if (data.suite === 'google' && /^https:\/\//.test(data.google_review_url || '')) {
+      titre.textContent = 'Merci beaucoup !';
+      showThankYou('Votre avis fait très plaisir à toute l\'équipe.<br/><br/>Voulez-vous le partager sur Google ? Cela prend 30 secondes et nous aide énormément.');
+      btn.textContent = '⭐ Laisser un avis Google';
+      btn.onclick = function(){ window.location.href = data.google_review_url; };
+      btn.style.display = 'block';
+    } else if (data.suite === 'date') {
+      titre.textContent = 'Merci pour votre retour';
+      showThankYou('Votre avis nous aide à nous améliorer.<br/><br/>Nous serions heureux de revenir chez vous. Choisissez la date qui vous convient.');
+      btn.textContent = '📅 Choisir une nouvelle date';
+      btn.onclick = function(){
+        var err = document.getElementById('suite-err'); err.style.display = 'none';
+        btn.disabled = true; btn.textContent = 'Ouverture du calendrier…';
+        fetch(API + '?review_id=' + encodeURIComponent(reviewId), {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'nouvelle_date' })
+        }).then(function(r){ return r.json(); }).then(function(d){
+          if (!d || !d.url) throw new Error((d && d.error) || 'Impossible d\'ouvrir le calendrier.');
+          window.location.href = d.url;
+        }).catch(function(e){
+          err.textContent = e.message || 'Une erreur est survenue.'; err.style.display = 'block';
+          btn.disabled = false; btn.textContent = '📅 Choisir une nouvelle date';
+        });
+      };
+      btn.style.display = 'block';
+    } else {
+      showThankYou('Votre avis est bien enregistré.<br/>Toute l\'équipe vous remercie.');
+    }
+  }
+
   function init(data){
+    setTheme(data.theme);
     setHeader(data.company_name, data.logo_url);
     document.getElementById('loading').style.display = 'none';
     document.getElementById('form').style.display = 'block';
@@ -175,7 +224,7 @@
       body: JSON.stringify({ employee_reviews: payload, company_note: note })
     }).then(function(r){ return r.json(); }).then(function(data){
       if (data && (data.success || data.already_submitted)) {
-        showThankYou('Votre retour a bien été transmis à l\'équipe' + (document.getElementById('company').textContent ? ' ' + document.getElementById('company').textContent : '') + '.');
+        showSuite(data);
       } else {
         throw new Error((data && data.error) || 'Erreur');
       }
