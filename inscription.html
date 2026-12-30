@@ -30,7 +30,7 @@
   .seg button { flex: 1; padding: 12px; border: 2px solid #E2E8F0; background: #fff; border-radius: 10px; font-size: 15px; font-weight: 600; color: #475569; cursor: pointer; }
   .seg button.on { border-color: var(--c); color: var(--c); background: color-mix(in srgb, var(--c) 10%, #fff); }
   .ac { position: relative; }
-  .ac ul { position: absolute; z-index: 5; left: 0; right: 0; top: 100%; background: #fff; border: 1.5px solid #E2E8F0; border-radius: 10px; margin-top: 4px; list-style: none; max-height: 240px; overflow: auto; box-shadow: 0 8px 20px rgba(0,0,0,.08); }
+  .ac ul { background: #fff; border: 1.5px solid #E2E8F0; border-radius: 10px; margin-top: 4px; list-style: none; max-height: 240px; overflow: auto; box-shadow: 0 8px 20px rgba(0,0,0,.08); }
   .ac li { padding: 11px 14px; font-size: 15px; cursor: pointer; border-bottom: 1px solid #F1F5F9; }
   .ac li:hover, .ac li.hl { background: #F0F7FF; }
   .ac li small { color: #94A3B8; }
@@ -59,6 +59,11 @@
   .btn-urssaf:focus-visible { outline: 3px solid #A0C83C; outline-offset: 3px; }
   .btn-urssaf svg { flex: none; }
   .lien2 { display: block; padding: 14px 8px 0; text-align: center; font-size: 14px; font-weight: 600; color: var(--navy); text-underline-offset: 3px; }
+  .date3 { display: flex; gap: 8px; }
+  .date3 input, .date3 select { padding-left: 10px; padding-right: 6px; }
+  .date3 input { text-align: center; }
+  .field-msg { font-size: 13px; }
+  @media (max-width: 480px) { header { padding: 16px 16px 14px; } header img { height: 110px; margin-bottom: 10px; padding: 8px 14px; } }
   .hidden { display: none !important; }
 </style>
 </head>
@@ -98,8 +103,6 @@
       Munissez-vous de votre <strong>RIB</strong>.
     </div>
 
-    <div id="errors" class="err hidden"></div>
-
     <div class="card">
       <h2>Votre identité</h2>
       <label>Civilité <span class="req">*</span></label>
@@ -108,14 +111,18 @@
         <button type="button" data-v="1">Monsieur</button>
       </div>
       <label for="nom_naissance">Nom de naissance <span class="req">*</span></label>
-      <input id="nom_naissance" autocomplete="family-name" />
+      <input id="nom_naissance" autocomplete="family-name" autocapitalize="words" autocorrect="off" spellcheck="false" />
       <label for="nom_usage">Nom d'usage (marital)</label>
-      <input id="nom_usage" />
+      <input id="nom_usage" autocapitalize="words" autocorrect="off" spellcheck="false" />
       <div class="hint">Seulement s'il est différent du nom de naissance.</div>
       <label for="prenoms">Prénom(s) <span class="req">*</span></label>
-      <input id="prenoms" autocomplete="given-name" />
-      <label for="date_naissance">Date de naissance <span class="req">*</span></label>
-      <input id="date_naissance" type="date" max="" />
+      <input id="prenoms" autocomplete="given-name" autocapitalize="words" autocorrect="off" spellcheck="false" />
+      <label for="jour">Date de naissance <span class="req">*</span></label>
+      <div class="date3" id="date3">
+        <input id="jour" inputmode="numeric" maxlength="2" placeholder="Jour" aria-label="Jour de naissance" autocomplete="bday-day" style="flex:0 0 22%" />
+        <select id="mois" aria-label="Mois de naissance" autocomplete="bday-month" style="flex:1;min-width:0"><option value="">Mois</option><option value="01">janvier</option><option value="02">février</option><option value="03">mars</option><option value="04">avril</option><option value="05">mai</option><option value="06">juin</option><option value="07">juillet</option><option value="08">août</option><option value="09">septembre</option><option value="10">octobre</option><option value="11">novembre</option><option value="12">décembre</option></select>
+        <input id="annee" inputmode="numeric" maxlength="4" placeholder="Année" aria-label="Année de naissance" autocomplete="bday-year" style="flex:0 0 28%" />
+      </div>
     </div>
 
     <div class="card">
@@ -124,7 +131,7 @@
       <select id="pays"></select>
       <div id="bloc-commune-naiss">
         <label for="commune_naiss" style="margin-top:14px">Commune de naissance <span class="req">*</span></label>
-        <div class="ac"><input id="commune_naiss" placeholder="Nom de la commune ou code postal…" autocomplete="off" /><ul class="hidden"></ul></div>
+        <div class="ac"><input id="commune_naiss" autocorrect="off" spellcheck="false" placeholder="Nom de la commune ou code postal…" autocomplete="off" /><ul class="hidden"></ul></div>
         <div id="commune_naiss_ok" class="ok-pick hidden"></div>
         <div class="hint">Choisissez dans la liste. Né(e) à Paris, Lyon ou Marseille : tapez la ville puis choisissez <strong>l'arrondissement</strong> (il est écrit sur votre acte de naissance ou votre livret de famille).</div>
       </div>
@@ -168,7 +175,7 @@
         </div>
       </div>
       <label for="voie" style="margin-top:14px">Rue, chemin, avenue… <span class="req">*</span></label>
-      <div class="ac"><input id="voie" placeholder="Ex. rue des Lilas" autocomplete="off" /><ul class="hidden"></ul></div>
+      <div class="ac"><input id="voie" autocorrect="off" spellcheck="false" placeholder="Ex. rue des Lilas" autocomplete="off" /><ul class="hidden"></ul></div>
       <div class="hint">Une liste vous aide. Si votre rue n'y est pas, écrivez-la simplement en entier.</div>
       <label for="lieu_dit">Lieu-dit</label>
       <input id="lieu_dit" maxlength="38" autocomplete="off" />
@@ -180,14 +187,15 @@
     <div class="card">
       <h2>Vos coordonnées bancaires</h2>
       <label for="iban">IBAN <span class="req">*</span></label>
-      <input id="iban" autocomplete="off" placeholder="FR76 …" style="text-transform:uppercase" />
+      <input id="iban" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="FR76 …" style="text-transform:uppercase" />
       <label for="bic">BIC <span class="req">*</span></label>
-      <input id="bic" autocomplete="off" placeholder="8 ou 11 caractères" style="text-transform:uppercase" maxlength="11" />
+      <input id="bic" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="8 ou 11 caractères" style="text-transform:uppercase" />
       <div class="hint">IBAN et BIC figurent sur votre RIB.</div>
       <label for="titulaire">Titulaire du compte <span class="req">*</span></label>
-      <input id="titulaire" />
+      <input id="titulaire" autocapitalize="words" autocorrect="off" spellcheck="false" />
     </div>
 
+    <div id="errors" class="err hidden"></div>
     <button class="btn" id="go" type="submit">Envoyer mon inscription</button>
     <div class="lock">🔒 Vos informations sont transmises de façon sécurisée et servent uniquement
       à votre inscription à l'avance immédiate auprès de l'URSSAF.</div>
@@ -255,17 +263,26 @@
     $('email').value = c.email || '';
     $('telephone').value = c.phone || '';
     $('titulaire').value = c.name || '';
+    reprendre();
     $('f').classList.remove('hidden');
   }).catch(function () { fatal('Connexion impossible. Vérifiez votre réseau et rechargez la page.'); });
 
   // Entre 1900 et aujourd'hui (évite « 0045 » au lieu de « 1945 »)
-  $('date_naissance').min = '1900-01-01';
-  $('date_naissance').max = new Date().toISOString().slice(0, 10);
+  // Trois cases plutôt que le calendrier du téléphone (sur Android il s'ouvre sur aujourd'hui)
+  function dateNaissance() {
+    var j = Number($('jour').value), m = Number($('mois').value), a = Number($('annee').value);
+    if (!j || !m || a < 1900) return '';
+    var d = new Date(Date.UTC(a, m - 1, j));
+    if (d.getUTCMonth() !== m - 1 || d.getUTCDate() !== j) return ''; // 31 février
+    var iso = d.toISOString().slice(0, 10);
+    return iso <= new Date().toISOString().slice(0, 10) ? iso : '';
+  }
+  ['jour', 'annee'].forEach(function (id) { $(id).addEventListener('input', function () { this.value = this.value.replace(/\D/g, ''); }); });
 
   // Civilité
   [].forEach.call(document.querySelectorAll('#civ button'), function (b) {
     b.onclick = function () {
-      state.civilite = b.dataset.v;
+      state.civilite = b.dataset.v; setValid($('civ'), null);
       [].forEach.call(document.querySelectorAll('#civ button'), function (x) { x.classList.toggle('on', x === b); });
     };
   });
@@ -349,11 +366,12 @@
       });
     });
   }, function (c) { return esc(c.nom) + ' <small>(' + esc(c.codeDepartement || c.code.slice(0, 2)) + (c.ancienne ? ', ancienne commune' : '') + ')</small>'; },
-  function (c) {
+  choisirNaissance, 'Aucune commune trouvée : vérifiez l\'orthographe, ou tapez le code postal.');
+  function choisirNaissance(c) {
     state.communeNaiss = c;
-    if (c) { $('commune_naiss').value = c.nom; $('commune_naiss_ok').textContent = '✓ ' + c.nom + ' (' + c.code + ')'; }
+    if (c) { setValid($('commune_naiss'), null); $('commune_naiss').value = c.nom; $('commune_naiss_ok').textContent = '✓ ' + c.nom + ' (' + c.code + ')'; }
     $('commune_naiss_ok').classList.toggle('hidden', !c);
-  }, 'Aucune commune trouvée : vérifiez l\'orthographe, ou tapez le code postal.');
+  }
   $('commune_naiss').addEventListener('focus', function () { if (!state.communeNaiss && this.value.trim()) this.dispatchEvent(new Event('input')); });
 
   // ─── Adresse postale, case par case (comme aux impôts) ───────────────
@@ -374,15 +392,18 @@
         sel.innerHTML = '<option value="">Aucune commune</option>';
         setValid($('cp'), false, 'Code postal inconnu.'); return;
       }
-      state.communes = l; sel.disabled = false;
-      sel.innerHTML = (l.length > 1 ? '<option value="">Choisissez…</option>' : '') +
-        l.map(function (c) { return '<option value="' + esc(c.code) + '">' + esc(c.nom) + '</option>'; }).join('');
+      remplirCommunes(l);
     }).catch(function () {
       if (n !== cpSeq) return;
       sel.innerHTML = '<option value="">Réessayez</option>';
       setValid($('cp'), false, 'Recherche impossible : effacez puis retapez le code postal.');
     });
   });
+  function remplirCommunes(l) {
+      var sel = $('commune'); state.communes = l; sel.disabled = false; setValid(sel, null);
+      sel.innerHTML = (l.length > 1 ? '<option value="">Choisissez…</option>' : '') +
+        l.map(function (c) { return '<option value="' + esc(c.code) + '">' + esc(c.nom) + '</option>'; }).join('');
+  }
 
   function sansNumero(v) {
     // « 12 bis rue des Lilas » tapé dans la rue → on range le numéro dans sa case
@@ -427,6 +448,52 @@
     return out;
   }
 
+  // ─── Confort sur téléphone ───────────────────────────────────────────
+  // Case à liste : on la remonte en haut de l'écran, sinon la liste s'ouvre sous le clavier
+  ['commune_naiss', 'voie'].forEach(function (id) {
+    var el = $(id), monter = function () {
+      if (document.activeElement !== el) return;
+      window.scrollTo(0, el.getBoundingClientRect().top + window.pageYOffset - 44);
+    };
+    el.addEventListener('focus', function () { if (window.innerWidth < 700) { setTimeout(monter, 50); setTimeout(monter, 400); } });
+  });
+  // « Entrée » sur le clavier passe à la case suivante au lieu d'envoyer le formulaire incomplet
+  [].forEach.call(document.querySelectorAll('#f input'), function (el) { el.setAttribute('enterkeyhint', 'next'); });
+  $('f').addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return;
+    e.preventDefault();
+    var l = [].filter.call(document.querySelectorAll('#f input, #f select, #go'), function (x) { return x.offsetParent && !x.disabled; });
+    var suivant = l[l.indexOf(e.target) + 1]; if (suivant) suivant.focus();
+  });
+  // Une case corrigée n'est plus rouge
+  ['input', 'change'].forEach(function (ev) {
+    $('f').addEventListener(ev, function (e) {
+      var el = $('date3').contains(e.target) ? $('date3') : e.target;
+      if (el.classList.contains('ko')) setValid(el, null);
+      if (el.id === 'lieu_dit' && $('voie').classList.contains('ko')) setValid($('voie'), null);
+    });
+  });
+  // Le client quitte la page pour chercher son RIB : Android peut la recharger. On garde sa saisie
+  // dans cet onglet seulement, jamais l'IBAN ni le BIC, et on l'efface après l'envoi.
+  var CLE = 'inscription_' + token;
+  var GARDES = ['nom_naissance', 'nom_usage', 'prenoms', 'jour', 'mois', 'annee', 'pays', 'pays_autre', 'commune_naiss', 'telephone', 'email', 'cp', 'num', 'indice', 'voie', 'lieu_dit', 'complement', 'titulaire'];
+  function garder() {
+    var o = { civilite: state.civilite, communeNaiss: state.communeNaiss, communes: state.communes, commune: $('commune').value, v: {} };
+    GARDES.forEach(function (id) { o.v[id] = $(id).value; });
+    try { sessionStorage.setItem(CLE, JSON.stringify(o)); } catch (e) { /* stockage indisponible */ }
+  }
+  function oublier() { try { sessionStorage.removeItem(CLE); } catch (e) { /* rien */ } }
+  function reprendre() {
+    var o; try { o = JSON.parse(sessionStorage.getItem(CLE)); } catch (e) { /* rien */ }
+    if (!o || !o.v) return;
+    GARDES.forEach(function (id) { if (o.v[id]) $(id).value = o.v[id]; });
+    $('pays').onchange();
+    if (o.civilite) document.querySelector('#civ [data-v="' + o.civilite + '"]').click();
+    if (o.communeNaiss) choisirNaissance(o.communeNaiss);
+    if (o.communes && o.communes.length) { remplirCommunes(o.communes); $('commune').value = o.commune || ''; }
+  }
+  document.addEventListener('visibilitychange', function () { if (document.hidden && !$('f').classList.contains('hidden')) garder(); });
+
   function showDone(msg, transmis) { $('activation').classList.toggle('hidden', !transmis); $('f').classList.add('hidden'); $('done-msg').textContent = msg; $('done').classList.remove('hidden'); window.scrollTo(0, 0); }
 
   // ─── Validation en direct (anti-erreur) ──────────────────────────────
@@ -452,11 +519,20 @@
     for (var i = 0; i < r.length; i++) rem = (rem * 10 + (r.charCodeAt(i) - 48)) % 97;
     return rem === 1;
   }
-  var bicOk = function (v) { return /^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(v.trim().toUpperCase()); };
+  var bicOk = function (v) { return /^[A-Z]{6}[A-Z0-9]{2}([A-Z0-9]{3})?$/.test(v.replace(/\s/g, '').toUpperCase()); };
   var telNet = function (v) { return v.replace(/\(0\)/, '').replace(/[^\d+]/g, '').replace(/^0033/, '+33').replace(/^\+330/, '+33'); };
   var telOk = function (v) { return /^(0|\+33)[67][0-9]{8}$/.test(telNet(v)); };
   var emailOk = function (v) { return /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(v.trim()); };
   var TYPO = { 'gmail.con': 'gmail.com', 'gmail.co': 'gmail.com', 'gmai.com': 'gmail.com', 'gmial.com': 'gmail.com', 'gmil.com': 'gmail.com', 'hotmail.con': 'hotmail.com', 'hotmai.com': 'hotmail.com', 'hotmail.co': 'hotmail.com', 'orange.f': 'orange.fr', 'wanadoo.f': 'wanadoo.fr', 'free.f': 'free.fr', 'yahoo.con': 'yahoo.com', 'yaho.fr': 'yahoo.fr', 'outlook.con': 'outlook.com', 'laposte.ne': 'laposte.net', 'sfr.f': 'sfr.fr' };
+
+  var MSG_DATE = 'Date incorrecte : vérifiez le jour, le mois et l\'année en 4 chiffres (ex. 1945).';
+
+  // IBAN par groupes de 4 pendant la saisie, comme sur le RIB (seulement si on écrit à la fin)
+  $('iban').addEventListener('input', function (e) {
+    if (e.isComposing || this.selectionStart !== this.value.length) return;
+    var v = this.value.replace(/[^a-z0-9]/gi, '').toUpperCase().replace(/(.{4})(?=.)/g, '$1 ');
+    if (v !== this.value) { this.value = v; this.setSelectionRange(v.length, v.length); }
+  });
 
   $('iban').addEventListener('blur', function () {
     var raw = this.value.replace(/\s/g, '').toUpperCase();
@@ -465,7 +541,7 @@
     setValid(this, ibanValide(raw), ibanValide(raw) ? '✓ IBAN valide' : 'IBAN incorrect — recopiez-le exactement depuis votre RIB.');
   });
   $('bic').addEventListener('blur', function () {
-    var v = this.value.trim().toUpperCase(); this.value = v;
+    var v = this.value.replace(/\s/g, '').toUpperCase(); this.value = v;
     if (!v) { setValid(this, null); return; }
     setValid(this, bicOk(v), bicOk(v) ? '✓ BIC valide' : 'BIC incorrect — 8 ou 11 caractères, sur votre RIB.');
   });
@@ -483,42 +559,45 @@
   ['nom_naissance', 'prenoms', 'titulaire'].forEach(function (id) {
     $(id).addEventListener('blur', function () { setValid(this, this.value.trim() ? true : null, this.value.trim() ? '✓' : ''); });
   });
-  $('date_naissance').addEventListener('blur', function () {
-    var v = this.value, ok = v >= '1900-01-01' && v <= this.max;
-    setValid(this, v ? ok : null, ok ? '✓' : 'Écrivez l\'année en 4 chiffres (ex. 1945).');
+  $('annee').addEventListener('blur', function () {
+    if (!$('jour').value || !$('mois').value || !this.value) return;
+    var ok = !!dateNaissance();
+    setValid($('date3'), ok, ok ? '✓' : MSG_DATE);
   });
 
   $('f').onsubmit = function (e) {
     e.preventDefault();
     var errs = [];
     var pays = $('pays').value;
-    if (!state.civilite) errs.push('Choisissez Madame ou Monsieur.');
-    if (!$('nom_naissance').value.trim()) errs.push('Nom de naissance manquant.');
-    if (!$('prenoms').value.trim()) errs.push('Prénom manquant.');
-    if (!$('date_naissance').value) errs.push('Date de naissance manquante.');
-    else if ($('date_naissance').value < '1900-01-01' || $('date_naissance').value > $('date_naissance').max) errs.push('Date de naissance incorrecte : écrivez l\'année en 4 chiffres (ex. 1945).');
-    if (pays === '99100' && !state.communeNaiss) errs.push('Choisissez votre commune de naissance dans la liste.');
-    if (pays === 'AUTRE' && !$('pays_autre').value.trim()) errs.push('Indiquez votre pays de naissance.');
-    if (!/^\d{5}$/.test($('cp').value)) errs.push('Code postal manquant (5 chiffres).');
-    else if (!$('commune').value) errs.push('Choisissez votre commune dans la liste.');
-    if (!$('voie').value.trim() && !$('lieu_dit').value.trim()) errs.push('Indiquez votre rue, ou votre lieu-dit.');
-    if (!emailOk($('email').value)) errs.push('E-mail invalide (ex. prenom@gmail.com).');
-    if (!telOk($('telephone').value)) errs.push('Le téléphone doit être un portable (06 ou 07).');
-    if (!ibanValide($('iban').value)) errs.push('IBAN incorrect — recopiez-le exactement depuis votre RIB.');
-    if (!bicOk($('bic').value)) errs.push('BIC incorrect (8 ou 11 caractères, sur votre RIB).');
-    if (!$('titulaire').value.trim()) errs.push('Titulaire du compte manquant.');
-    if (errs.length) return showErrors(errs);
+    var faux = function (id, msg) { errs.push(msg); setValid($(id), false, msg); premier = premier || $(id); };
+    var premier = null;
+    if (!state.civilite) faux('civ', 'Choisissez Madame ou Monsieur.');
+    if (!$('nom_naissance').value.trim()) faux('nom_naissance', 'Nom de naissance manquant.');
+    if (!$('prenoms').value.trim()) faux('prenoms', 'Prénom manquant.');
+    if (!dateNaissance()) faux('date3', $('jour').value && $('mois').value && $('annee').value ? MSG_DATE : 'Date de naissance incomplète.');
+    if (pays === '99100' && !state.communeNaiss) faux('commune_naiss', 'Touchez votre commune de naissance dans la liste.');
+    if (pays === 'AUTRE' && !$('pays_autre').value.trim()) faux('pays_autre', 'Indiquez votre pays de naissance.');
+    if (!telOk($('telephone').value)) faux('telephone', 'Le téléphone doit être un portable (06 ou 07).');
+    if (!emailOk($('email').value)) faux('email', 'E-mail invalide (ex. prenom@gmail.com).');
+    if (!/^\d{5}$/.test($('cp').value)) faux('cp', 'Code postal manquant (5 chiffres).');
+    else if (!$('commune').value) faux('commune', 'Choisissez votre commune.');
+    if (!$('voie').value.trim() && !$('lieu_dit').value.trim()) faux('voie', 'Indiquez votre rue, ou votre lieu-dit.');
+    if (!ibanValide($('iban').value)) faux('iban', 'IBAN incorrect : recopiez-le exactement depuis votre RIB.');
+    if (!bicOk($('bic').value)) faux('bic', 'BIC incorrect (8 ou 11 caractères, sur votre RIB).');
+    if (!$('titulaire').value.trim()) faux('titulaire', 'Titulaire du compte manquant.');
+    if (errs.length) return showErrors(errs, premier);
+    $('errors').classList.add('hidden');
 
     var form = {
       civilite: state.civilite,
       nom_naissance: $('nom_naissance').value, nom_usage: $('nom_usage').value, prenoms: $('prenoms').value,
-      date_naissance: $('date_naissance').value,
+      date_naissance: dateNaissance(),
       pays_naissance_code: pays === 'AUTRE' ? '99999' : pays,
       pays_naissance_libelle: pays === 'AUTRE' ? $('pays_autre').value : $('pays').selectedOptions[0].textContent,
       commune_naissance_insee: state.communeNaiss ? state.communeNaiss.code : '',
       commune_naissance_libelle: state.communeNaiss ? state.communeNaiss.nom : '',
       telephone_portable: telNet($('telephone').value), email: $('email').value,
-      iban: $('iban').value.replace(/\s/g, '').toUpperCase(), bic: $('bic').value.trim().toUpperCase(), titulaire: $('titulaire').value.trim()
+      iban: $('iban').value.replace(/\s/g, '').toUpperCase(), bic: $('bic').value.replace(/\s/g, '').toUpperCase(), titulaire: $('titulaire').value.trim()
     };
     var a = lireAdresse();
     for (var k in a) form[k] = a[k];
@@ -529,6 +608,7 @@
       if (r.errors) return showErrors(r.errors);
       if (!r.ok) return showErrors([r.message || 'Erreur, réessayez.']);
       if (r.a_corriger) return showErrors(['Vos informations sont enregistrées, mais l\'URSSAF signale : ' + r.a_corriger, 'Corrigez puis renvoyez le formulaire.']);
+      oublier();
       showDone(r.message, r.transmis !== false);
     }).catch(function () {
       $('go').disabled = false; $('go').textContent = 'Envoyer mon inscription';
@@ -540,10 +620,10 @@
     '📞 Un souci ou un doute&nbsp;? Appelez-nous au ' +
     '<a href="tel:+33617423561" style="color:#B91C1C;font-weight:800;white-space:nowrap;">06&nbsp;17&nbsp;42&nbsp;35&nbsp;61</a>' +
     ' (de 8h à 17h). Nous corrigeons le formulaire avec vous.</div>';
-  function showErrors(list) {
+  function showErrors(list, champ) {
     $('errors').innerHTML = list.map(function (x) { return '• ' + esc(x); }).join('<br>') + AIDE;
     $('errors').classList.remove('hidden');
-    $('errors').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    (champ || $('errors')).scrollIntoView({ behavior: 'smooth', block: 'center' }); // droit sur la première case à corriger
   }
 })();
 </script>
